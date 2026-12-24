@@ -1,12 +1,186 @@
 import BrainNotesKit
 import SwiftUI
 
+enum FolderDialog: Equatable {
+    case create(parent: String, section: Bool)
+    case rename(path: String, name: String)
+    case delete(path: String, name: String, totalCount: Int)
+    case problem(String)
+}
+
+/// Folder dialogs live outside the reusable list rows. A row can disappear or be recreated while a context menu
+/// closes; when its `@State` owned the alert, iOS sometimes tore the alert down with it.
+@MainActor @Observable
+final class FolderDialogCenter {
+    var active: FolderDialog?
+    var input = ""
+
+    func presentCreateFolder(parent: String) {
+        input = ""
+        active = .create(parent: parent, section: false)
+    }
+
+    func presentCreateSection() {
+        input = ""
+        active = .create(parent: "", section: true)
+    }
+
+    func presentRename(_ node: FolderNode) {
+        input = node.name
+        active = .rename(path: node.path, name: node.name)
+    }
+
+    func presentDelete(_ node: FolderNode) {
+        active = .delete(path: node.path, name: node.name, totalCount: node.totalCount)
+    }
+
+    func presentProblem(_ message: String) {
+        active = .problem(message)
+    }
+
+    func dismiss() {
+        active = nil
+        input = ""
+    }
+}
+
+private struct FolderDialogHost: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(Router.self) private var router
+    let center: FolderDialogCenter
+
+    private var title: String {
+        switch center.active {
+        case .create(_, let section):
+            return section ? String(localized: "New Section") : String(localized: "New Folder")
+        case .rename:
+            return String(localized: "Rename Folder")
+        case .delete(_, let name, let totalCount):
+            return totalCount == 0
+                ? String(localized: "Delete empty folder “\(name)”?")
+                : String(localized: "Delete \(totalCount) notes in \(name)?")
+        case .problem:
+            return String(localized: "Can't Update Folder")
+        case nil:
+            return ""
+        }
+    }
+
+    func body(content: Content) -> some View {
+        @Bindable var center = center
+        content
+            .environment(center)
+            .alert(Text(title), isPresented: Binding(
+                get: { center.active != nil },
+                set: { if !$0 { center.dismiss() } }
+            )) {
+                if let active = center.active {
+                    switch active {
+                    case .create(let parent, _):
+                        TextField("Name", text: $center.input)
+                            .accessibilityIdentifier("folder.new.name")
+                        Button("Create") {
+                            create(parent: parent)
+                        }
+                        .accessibilityIdentifier("folder.new.create")
+                        Button("Cancel", role: .cancel) {}
+                    case .rename(let path, _):
+                        TextField("Folder Name", text: $center.input)
+                        Button("Rename") {
+                            rename(path: path)
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    case .delete(let path, _, _):
+                        Button("Delete", role: .destructive) {
+                            Task { @MainActor in
+                                await app.requestDeleteFolder(path: path)
+                            }
+                        }
+                        .accessibilityIdentifier("folder.delete.confirm")
+                        Button("Cancel", role: .cancel) {}
+                    case .problem:
+                        Button("OK", role: .cancel) {}
+                    }
+                }
+            } message: {
+                if let active = center.active {
+                    switch active {
+                    case .create:
+                        Text("Synced directly to your GitHub repository.")
+                    case .delete(_, _, let totalCount) where totalCount > 0:
+                        Text("You can Undo for a few seconds after.")
+                    case .problem(let message):
+                        Text(message)
+                    default:
+                        EmptyView()
+                    }
+                }
+            }
+    }
+
+    private func create(parent: String) {
+        let typed = center.input
+        center.input = ""
+        Task { @MainActor in
+            switch await app.createFolder(named: typed, in: parent) {
+            case .success(let path):
+                router.open(.folder(path))
+            case .failure(let problem):
+                center.presentProblem(createProblemText(problem))
+            }
+        }
+    }
+
+    private func rename(path: String) {
+        let typed = center.input
+        center.input = ""
+        Task { @MainActor in
+            switch await app.renameFolder(path: path, to: typed) {
+            case .success:
+                break
+            case .failure(let problem):
+                center.presentProblem(renameProblemText(problem))
+            }
+        }
+    }
+
+    private func createProblemText(_ problem: NoteStore.FolderProblem) -> String {
+        switch problem {
+        case .noName:
+            return String(localized: "A folder needs a name.")
+        case .alreadyExists:
+            return String(localized: "There is already a folder with that name here.")
+        case .notAllowed, .containsOtherFiles:
+            return String(localized: "That name can't sync to GitHub. Names can't start with a dot or an underscore, end in .md, or be private.")
+        }
+    }
+
+    private func renameProblemText(_ problem: NoteStore.FolderProblem) -> String {
+        switch problem {
+        case .noName:
+            return String(localized: "A folder needs a name.")
+        case .alreadyExists:
+            return String(localized: "There is already a folder with that name here.")
+        case .notAllowed:
+            return String(localized: "That name can't sync to GitHub. Names can't start with a dot or an underscore, end in .md, or be private.")
+        case .containsOtherFiles:
+            return String(localized: "This folder contains files Brain Notes doesn't sync (like images, PDFs, or notes over 1 MB). Rename or move it on GitHub so those files stay together.")
+        }
+    }
+}
+
+extension View {
+    func folderDialogHost(_ center: FolderDialogCenter) -> some View {
+        modifier(FolderDialogHost(center: center))
+    }
+}
+
 /// Home: Needs attention, All Notes, Inbox, Folders, Notes.
 struct FoldersView: View {
     @Environment(AppModel.self) private var app
     @Environment(Router.self) private var router
+    @Environment(FolderDialogCenter.self) private var folderDialogs
     @State private var query = LaunchOptions.current.screen == "search" ? "books" : ""
-    @State private var namingFolder = false
     @State private var movingNotePath: String?
     @State private var sharingPayload: NoteSharePayload?
 
@@ -47,10 +221,30 @@ struct FoldersView: View {
             }
             #endif
             ToolbarItem(placement: .trailingAction) {
-                Button {
-                    namingFolder = true
+                Menu {
+                    Menu {
+                        ForEach(app.folders) { section in
+                            Button {
+                                folderDialogs.presentCreateFolder(parent: section.path)
+                            } label: {
+                                Label(section.name, systemImage: "folder")
+                            }
+                            .accessibilityIdentifier("folder.new.folder.destination.\(section.path)")
+                        }
+                    } label: {
+                        Label("New Folder", systemImage: "folder")
+                    }
+                    .accessibilityIdentifier("folder.new.folder")
+                    .disabled(app.folders.isEmpty)
+
+                    Button {
+                        folderDialogs.presentCreateSection()
+                    } label: {
+                        Label("New Section", systemImage: "rectangle.3.group")
+                    }
+                    .accessibilityIdentifier("folder.new.section")
                 } label: {
-                    Label("New Section", systemImage: "folder.badge.plus")
+                    Label("New Folder or Section", systemImage: "folder.badge.plus")
                 }
                 .accessibilityIdentifier("folder.new")
             }
@@ -80,7 +274,6 @@ struct FoldersView: View {
             }
             #endif
         }
-        .newFolderPrompt(isPresented: $namingFolder, parent: "", title: LocalizedStringKey("New Section"))
         .noteContextSheets(movingNotePath: $movingNotePath, sharingPayload: $sharingPayload)
         .environment(\.bnRequestMoveNote, { path in movingNotePath = path })
         .environment(\.bnRequestShareNote, { payload in sharingPayload = payload })
@@ -126,7 +319,7 @@ struct FoldersView: View {
                     systemImage: "folder",
                     count: app.noteCount,
                     accessibilityID: "home.allNotes",
-                    onNewFolder: { namingFolder = true }
+                    onNewFolder: { folderDialogs.presentCreateSection() }
                 )
 
                 MacSidebarSmartRow(
@@ -136,7 +329,7 @@ struct FoldersView: View {
                     systemImage: "tray",
                     count: app.inboxCount,
                     accessibilityID: "home.inbox",
-                    onNewFolder: { namingFolder = true }
+                    onNewFolder: { folderDialogs.presentCreateSection() }
                 )
                 .brainFolderDropTarget(destinationFolder: PathPolicy.inboxFolder, allowsFolderDrop: false)
 
@@ -147,7 +340,7 @@ struct FoldersView: View {
                     systemImage: "note.text",
                     count: app.rootNotes.count,
                     accessibilityID: "home.rootNotes",
-                    onNewFolder: { namingFolder = true }
+                    onNewFolder: { folderDialogs.presentCreateSection() }
                 )
                 .brainFolderDropTarget(destinationFolder: "", allowsFolderDrop: true)
 
@@ -222,13 +415,19 @@ struct FoldersView: View {
                 .accessibilityIdentifier("home.inbox")
                 .brainFolderDropTarget(destinationFolder: PathPolicy.inboxFolder, allowsFolderDrop: false)
             }
-            // Every top-level folder is a section of its own — one card each, the way accounts group
-            // folders in Apple Notes. The folder leads its card as a full row: tap opens, long-press
-            // manages, swipe deletes. (A real section header would look quieter, but iOS wires neither
-            // context menus nor swipes into header views — only rows carry the folder's whole life.)
-            ForEach(app.folders) { node in
+            if !app.folders.isEmpty {
                 Section {
-                    FolderRow(node: node)
+                    if !app.listPreferences.homeFoldersCollapsed {
+                        ForEach(app.folders) { FolderRow(node: $0) }
+                    }
+                } header: {
+                    HomeSectionHeader(
+                        title: LocalizedStringKey("Folders"),
+                        collapsed: app.listPreferences.homeFoldersCollapsed,
+                        accessibilityID: "home.foldersSection.toggle"
+                    ) {
+                        app.updateListPreferences { $0.homeFoldersCollapsed.toggle() }
+                    }
                 }
             }
             if !app.trashedNotes.isEmpty {
@@ -344,6 +543,34 @@ struct CountRow: View {
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tappable home-section header (iPhone): title plus collapse chevron, mirroring the Pinned header in the note list.
+/// Collapse state lives in `ListPreferences` (`ui-prefs.json`, per repository, wiped on sign-out).
+private struct HomeSectionHeader: View {
+    let title: LocalizedStringKey
+    let collapsed: Bool
+    let accessibilityID: String
+    let toggle: () -> Void
+
+    var body: some View {
+        Button {
+            withAnimation(.snappy(duration: 0.22)) {
+                toggle()
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Text(title)
+                Spacer()
+                Image(systemName: collapsed ? "chevron.forward" : "chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityID)
     }
 }
 
@@ -590,14 +817,9 @@ private struct MacSidebarSmartRow: View {
 struct FolderRow: View {
     @Environment(AppModel.self) private var app
     @Environment(Router.self) private var router
+    @Environment(FolderDialogCenter.self) private var folderDialogs
     let node: FolderNode
     var depth: Int = 0
-    @State private var confirmDelete = false
-    @State private var namingSubfolder = false
-    @State private var namingSection = false
-    @State private var renamingFolder = false
-    @State private var renameInput = ""
-    @State private var folderProblem: String?
     /// Loaded for the peek only — the preview itself never touches AppModel.
     @State private var peekNotes: [IndexedNote] = []
 
@@ -620,49 +842,6 @@ struct FolderRow: View {
             #else
             phoneFolderBranch
             #endif
-        }
-        .newFolderPrompt(isPresented: $namingSubfolder, parent: node.path)
-        .newFolderPrompt(isPresented: $namingSection, parent: "", title: LocalizedStringKey("New Section"))
-        .alert("Rename Folder", isPresented: $renamingFolder) {
-            TextField("Folder Name", text: $renameInput)
-            Button("Rename") {
-                let typed = renameInput
-                Task {
-                    switch await app.renameFolder(path: node.path, to: typed) {
-                    case .success:
-                        break
-                    case .failure(.noName):
-                        folderProblem = String(localized: "A folder needs a name.")
-                    case .failure(.alreadyExists):
-                        folderProblem = String(localized: "There is already a folder with that name here.")
-                    case .failure(.notAllowed):
-                        folderProblem = String(localized: "That name can't sync to GitHub. Names can't start with a dot or an underscore, end in .md, or be private.")
-                    case .failure(.containsOtherFiles):
-                        folderProblem = String(localized: "This folder contains files Brain Notes doesn't sync (like images, PDFs, or notes over 1 MB). Rename or move it on GitHub so those files stay together.")
-                    }
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert(
-            node.totalCount == 0
-                ? String(localized: "Delete empty folder “\(node.name)”?")
-                : String(localized: "Delete \(node.totalCount) notes in \(node.name)?"),
-            isPresented: $confirmDelete
-        ) {
-            Button("Delete", role: .destructive) {
-                Task { await app.requestDeleteFolder(path: node.path) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            if node.totalCount > 0 {
-                Text("You can Undo for a few seconds after.")
-            }
-        }
-        .alert("Can't Update Folder", isPresented: Binding(get: { folderProblem != nil }, set: { if !$0 { folderProblem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(folderProblem ?? "")
         }
         .task(id: node.path) { await loadPeekNotes() }
     }
@@ -731,13 +910,13 @@ struct FolderRow: View {
         }
 
         Button {
-            namingSubfolder = true
+            folderDialogs.presentCreateFolder(parent: node.path)
         } label: {
             Label("New Subfolder…", systemImage: "folder.badge.plus")
         }
 
         Button {
-            namingSection = true
+            folderDialogs.presentCreateSection()
         } label: {
             Label("New Section…", systemImage: "tray.full")
         }
@@ -745,8 +924,7 @@ struct FolderRow: View {
         Divider()
 
         Button {
-            renameInput = node.name
-            renamingFolder = true
+            folderDialogs.presentRename(node)
         } label: {
             Label("Rename Folder…", systemImage: "pencil")
         }
@@ -776,7 +954,7 @@ struct FolderRow: View {
         Divider()
 
         Button(role: .destructive) {
-            confirmDelete = true
+            folderDialogs.presentDelete(node)
         } label: {
             Label("Delete Folder", systemImage: "trash")
         }
@@ -796,11 +974,12 @@ struct FolderRow: View {
         // The same delete the long-press menu offers, a swipe away — the confirmation alert still stands between
         // the gesture and the notes inside.
         .swipeActions(edge: .trailing) {
-            Button(role: .destructive) {
-                confirmDelete = true
+            Button {
+                folderDialogs.presentDelete(node)
             } label: {
                 Label("Delete", systemImage: "trash")
             }
+            .tint(.red)
         }
         .draggable(BrainDragPayload.folder(node.path))
         .brainFolderDropTarget(destinationFolder: node.path, allowsFolderDrop: true)
@@ -811,11 +990,11 @@ struct FolderRow: View {
         case .success:
             break
         case .failure(.containsOtherFiles):
-            folderProblem = String(localized: "This folder contains files Brain Notes doesn't sync (like images, PDFs, or notes over 1 MB). Rename or move it on GitHub so those files stay together.")
+            folderDialogs.presentProblem(String(localized: "This folder contains files Brain Notes doesn't sync (like images, PDFs, or notes over 1 MB). Rename or move it on GitHub so those files stay together."))
         case .failure(.alreadyExists):
-            folderProblem = String(localized: "There is already a folder with that name there.")
+            folderDialogs.presentProblem(String(localized: "There is already a folder with that name there."))
         case .failure(.noName), .failure(.notAllowed):
-            folderProblem = String(localized: "This folder can't be moved there.")
+            folderDialogs.presentProblem(String(localized: "This folder can't be moved there."))
         }
     }
 

@@ -12,6 +12,7 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
     @AppStorage(AppModel.onboardedKey) private var onboarded = false
+    @State private var folderDialogs = FolderDialogCenter()
 
     /// First-run is over when either the view's defaults or the model recorded it.
     private var finishedFirstRun: Bool {
@@ -51,6 +52,7 @@ struct RootView: View {
                 }
             }
         }
+        .folderDialogHost(folderDialogs)
         .sheet(isPresented: $app.showSignIn) {
             SignInView()
                 #if os(macOS)

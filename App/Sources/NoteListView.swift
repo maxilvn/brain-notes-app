@@ -149,12 +149,12 @@ struct NoteListView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(Router.self) private var router
+    @Environment(FolderDialogCenter.self) private var folderDialogs
     let folder: String
     let title: String
     @State private var notes: [IndexedNote] = []
     @State private var subfolders: [FolderNode] = []
     @State private var loaded = false
-    @State private var namingFolder = false
     @State private var query = ""
     @State private var movingNotePath: String?
     @State private var sharingPayload: NoteSharePayload?
@@ -237,7 +237,6 @@ struct NoteListView: View {
         .modifier(PhoneListSearchableModifier(enabled: router.usesStack, query: $query))
         #endif
         .toolbar { toolbarContent }
-        .newFolderPrompt(isPresented: $namingFolder, parent: isAllNotes || PathPolicy.isInbox(folder) ? "" : folder)
         .noteContextSheets(movingNotePath: $movingNotePath, sharingPayload: $sharingPayload)
         .sheet(isPresented: $showingBatchMoveSheet) {
             let batchPaths = isSelectingNotes ? Array(selectedOnPhone) : Array(app.selectedNotePaths)
@@ -292,7 +291,7 @@ struct NoteListView: View {
         if router.usesStack {
             ToolbarItem(placement: .trailingAction) {
                 Button {
-                    namingFolder = true
+                    folderDialogs.presentCreateFolder(parent: isAllNotes || PathPolicy.isInbox(folder) ? "" : folder)
                 } label: {
                     Label("New Folder", systemImage: "folder.badge.plus")
                 }
@@ -349,7 +348,7 @@ struct NoteListView: View {
 
                 if !isAllNotes {
                     Button {
-                        namingFolder = true
+                        folderDialogs.presentCreateFolder(parent: isAllNotes || PathPolicy.isInbox(folder) ? "" : folder)
                     } label: {
                         Label("New Folder", systemImage: "folder.badge.plus")
                     }
@@ -405,7 +404,7 @@ struct NoteListView: View {
             if !isAllNotes, !PathPolicy.isInbox(folder) {
                 Divider()
                 Button {
-                    namingFolder = true
+                    folderDialogs.presentCreateFolder(parent: isAllNotes || PathPolicy.isInbox(folder) ? "" : folder)
                 } label: {
                     Label("New Subfolder…", systemImage: "folder.badge.plus")
                 }
