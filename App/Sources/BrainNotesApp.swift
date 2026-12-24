@@ -288,6 +288,9 @@ struct LaunchOptions: Sendable {
     var hebrew = false
     /// `-BNPhoneLayout`: the iPhone's NavigationStack layout, in a phone-sized Mac window.
     var phoneLayout = false
+    /// `-BNScrollProbe`: in the demo editor, drop the keyboard after opening and scroll back to the note's very
+    /// start — the canonical rest position, for screenshots of the chrome geometry that autofocus would disturb.
+    var scrollProbe = false
     /// Debug-only isolated demo directory. Ignored unless this launch is already a demo, and ignored in Release.
     /// Double-click with no arguments is the normal app: live notes stay in Application Support/Brain, and the
     /// Keychain is the live one. A demo launch without this still uses Application Support/BrainDemo, which is
@@ -306,6 +309,7 @@ struct LaunchOptions: Sendable {
         demo = arguments.contains("-BNDemoFixtures") || environment["BN_DEMO"] == "1" || onboardingStep != nil || opensSampleNotes || isEditorSpike
         hebrew = arguments.contains("-BNHebrew")
         phoneLayout = arguments.contains("-BNPhoneLayout")
+        scrollProbe = arguments.contains("-BNScrollProbe")
         previewRoot = Self.validatedPreviewRoot(demo: demo, arguments: arguments, environment: environment)
         #else
         _ = (arguments, environment)

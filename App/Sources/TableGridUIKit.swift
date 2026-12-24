@@ -621,6 +621,25 @@ final class EditorContainerView: UIView {
         textView.coordinator?.applyVerticalInsets(in: textView)
     }
 
+    /// The bar the top inset is measured from settles only once the window does — after the first layout passes —
+    /// and moves with no safe-area change when the glass chrome reshapes. The check is a handful of comparisons, so
+    /// every layout is welcome to make it.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        textView.coordinator?.applyVerticalInsets(in: textView)
+        // The date line spans the text column: measured here, where the width is final — at creation the text view
+        // is still zero-sized, and a width fixed then would sit the centered date off the note's middle.
+        if let button = textView.coordinator?.timestampButton {
+            let inset = textView.textContainerInset
+            button.frame = CGRect(x: inset.left, y: 10, width: max(100, textView.bounds.width - inset.left - inset.right), height: 22)
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        textView.coordinator?.applyVerticalInsets(in: textView)
+    }
+
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("made in code") }
 

@@ -230,6 +230,24 @@ struct TablePreview: View {
 
 #if os(iOS)
 
+/// The note's date line as Apple Notes has it: small, grey, centered, the scroll content's own first row. A button
+/// only because a tap opens Note Info — it never looks like one.
+final class TimestampButton: UIButton {
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        titleLabel?.font = .preferredFont(forTextStyle: .caption1)
+        titleLabel?.adjustsFontForContentSizeCategory = true
+        titleLabel?.textAlignment = .center
+        setTitleColor(.secondaryLabel, for: .normal)
+        accessibilityLabel = String(localized: "Note Info")
+        accessibilityIdentifier = "note.timestamp"
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("made in code") }
+}
+
 /// TextKit 2 text view. The delegate only fires on real edits, so opening a note can never change it.
 struct MarkdownTextView: UIViewRepresentable {
     let text: String
@@ -246,6 +264,10 @@ struct MarkdownTextView: UIViewRepresentable {
     var initialCollapsedHeadings: Set<String> = []
     var onCollapsedHeadingsChange: ((Set<String>) -> Void)? = nil
     var autoSortCheckedTasks: Bool = true
+    /// The note's date line. It is the content's own first row, scrolling away with it — the way Apple Notes has it —
+    /// never a fixture of the bar. A tap opens Note Info.
+    var timestamp: String? = nil
+    var onTimestampTap: (() -> Void)? = nil
     let onEdit: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -261,7 +283,9 @@ struct MarkdownTextView: UIViewRepresentable {
         view.smartDashesType = .no
         view.smartInsertDeleteType = .no
         view.keyboardDismissMode = .interactive
-        view.textContainerInset = UIEdgeInsets(top: 8, left: 12, bottom: 80, right: 12)
+        // The deep top inset is the date line's room: it floats there as the content's own first row (`timestamp`),
+        // scrolling away with the note instead of pinning the text under it.
+        view.textContainerInset = UIEdgeInsets(top: 44, left: 12, bottom: 80, right: 12)
         // The note scrolls edge to edge under the bars (`NoteScreen`): insets are managed by the coordinator,
         // not by the system's automatic adjustment, which does not reach through the representable reliably.
         view.contentInsetAdjustmentBehavior = .never
@@ -286,6 +310,16 @@ struct MarkdownTextView: UIViewRepresentable {
         context.coordinator.attach(to: view, zoomScale: zoomScale, initialCollapsedHeadings: initialCollapsedHeadings)
         view.inputAccessoryView = EditorKeyboardBar(textView: view, coordinator: context.coordinator)
         context.coordinator.revision = externalRevision
+        // The date line lives inside the scroll content, in the room the deep top container inset keeps for it: a row
+        // of the note itself, so it scrolls away with the text like in Apple Notes and only the note's very start
+        // shows it. It rides above the text but below the grids, which are added later.
+        let dateButton = TimestampButton()
+        dateButton.frame = CGRect(x: view.textContainerInset.left, y: 10, width: max(100, view.bounds.width - view.textContainerInset.left - view.textContainerInset.right), height: 22)
+        dateButton.addTarget(context.coordinator, action: #selector(Coordinator.timestampTapped), for: .touchUpInside)
+        view.addSubview(dateButton)
+        context.coordinator.timestampButton = dateButton
+        context.coordinator.onTimestampTap = onTimestampTap
+        dateButton.setTitle(timestamp, for: .normal)
         let startCell = startCell
         let startAction = startAction
         let applied = onDidApplyStartAction
@@ -302,6 +336,18 @@ struct MarkdownTextView: UIViewRepresentable {
                 }
             }
         }
+        #if DEBUG
+        if LaunchOptions.current.scrollProbe {
+            // The chrome geometry's canonical picture needs the note at rest: no keyboard, scrolled all the way up.
+            // The insets settle only once the window does, so the probe makes its way there in a few passes.
+            for pass in [1.0, 2.0, 3.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + pass) {
+                    view.resignFirstResponder()
+                    view.setContentOffset(CGPoint(x: 0, y: -view.contentInset.top), animated: false)
+                }
+            }
+        }
+        #endif
         return EditorContainerView(textView: view)
     }
 
@@ -314,6 +360,8 @@ struct MarkdownTextView: UIViewRepresentable {
         context.coordinator.bridge = bridge
         context.coordinator.bindBridge(to: view)
         context.coordinator.setZoomScale(zoomScale, in: view)
+        context.coordinator.onTimestampTap = onTimestampTap
+        context.coordinator.timestampButton?.setTitle(timestamp, for: .normal)
         guard context.coordinator.revision != externalRevision else { return }
         context.coordinator.revision = externalRevision
         let selection = view.selectedRange
@@ -369,15 +417,51 @@ struct MarkdownTextView: UIViewRepresentable {
         /// How much of the text view's bottom the keyboard covers right now, in the view's coordinates.
         private var keyboardCover: CGFloat = 0
 
+        /// The date line's button, inside the scroll content (`makeUIView`). Owned by the text view; the coordinator
+        /// only passes title and tap through.
+        weak var timestampButton: TimestampButton?
+        var onTimestampTap: (() -> Void)?
+
+        @objc func timestampTapped() {
+            onTimestampTap?()
+        }
+
+        /// How far the note's first row must come down so nothing of it hides behind the navigation bar. Simply the
+        /// safe area wherever it is honest — but the edge-to-edge editor strips it to nothing on the phone, so there
+        /// the bar itself is measured: the lowest bottom edge of any navigation bar over the note, plus a breath.
+        func topClearance(in view: UITextView) -> CGFloat {
+            var clear = view.safeAreaInsets.top
+            if let window = view.window {
+                for bar in navigationBars(in: window) {
+                    guard !bar.isHidden, bar.alpha > 0 else { continue }
+                    let bottom = bar.convert(bar.bounds, to: view).maxY
+                    if bottom > 0 { clear = max(clear, bottom + 8) }
+                }
+            }
+            return clear
+        }
+
+        /// The navigation bars in `root`'s tree, shallowest first. SwiftUI's bar is a real one underneath the glass.
+        private func navigationBars(in root: UIView, depth: Int = 0) -> [UINavigationBar] {
+            guard depth < 8 else { return [] }
+            var found: [UINavigationBar] = []
+            for sub in root.subviews {
+                if let bar = sub as? UINavigationBar { found.append(bar) }
+                found.append(contentsOf: navigationBars(in: sub, depth: depth + 1))
+            }
+            return found
+        }
+
         /// The note runs edge to edge under the bars and the keyboard, for their glass to show it through (`NoteScreen`).
         /// The content insets are managed here, deterministically (`contentInsetAdjustmentBehavior` is `.never`): the top
         /// clears the navigation bar, the bottom clears the bottom bar or — when it is taller — the keyboard.
         func applyVerticalInsets(in view: UITextView) {
             let safe = view.safeAreaInsets
+            let top = topClearance(in: view)
             let bottom = max(safe.bottom, keyboardCover)
-            if view.contentInset.top != safe.top { view.contentInset.top = safe.top }
+            if view.contentInset.top != top { view.contentInset.top = top }
             if view.contentInset.bottom != bottom { view.contentInset.bottom = bottom }
-            if view.verticalScrollIndicatorInsets.top != safe.top { view.verticalScrollIndicatorInsets.top = safe.top }
+            if view.verticalScrollIndicatorInsets.top != top { view.verticalScrollIndicatorInsets.top = top }
             if view.verticalScrollIndicatorInsets.bottom != bottom { view.verticalScrollIndicatorInsets.bottom = bottom }
         }
 
@@ -1314,6 +1398,9 @@ struct MarkdownTextView: NSViewRepresentable {
     var initialCollapsedHeadings: Set<String> = []
     var onCollapsedHeadingsChange: ((Set<String>) -> Void)? = nil
     var autoSortCheckedTasks: Bool = true
+    /// Unused on Mac: the date line there is a fixed row above the editor (`NoteScreen.noteTimestampHeader`).
+    var timestamp: String? = nil
+    var onTimestampTap: (() -> Void)? = nil
     let onEdit: (String) -> Void
 
     func makeCoordinator() -> Coordinator {

@@ -321,6 +321,13 @@ struct NoteScreen: View {
                         }
                     },
                     autoSortCheckedTasks: app.listPreferences.autoSortCheckedTasks,
+                    timestamp: AppleNotesDateFormat.editorHeaderString(for: editedDate),
+                    onTimestampTap: {
+                        bridge.restoreKeyboardAfterSheet = false
+                        bridge.showFormatPopover = false
+                        bridge.dismissKeyboard?()
+                        showingNoteInfo = true
+                    },
                     onEdit: { model.userEdited($0, app: app) }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -330,8 +337,9 @@ struct NoteScreen: View {
                 // text view makes room for them itself: `Coordinator.keyboardMoved`.
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 // Edge to edge under the navigation bar and the bottom bar: the system bars stay glass, the note
-                // scrolls beneath them and the automatic iOS scroll edge effect fades it out — no hard black cuts.
-                // `contentInsetAdjustmentBehavior` is `.automatic`, so the text view insets the content itself.
+                // scrolls beneath them and the soft scroll edge effect dissolves it — no hard black cuts. The room
+                // for the bars is the coordinator's doing (`MarkdownTextView.applyVerticalInsets`): the system's own
+                // adjustment does not reach through the representable.
                 .ignoresSafeArea(.container, edges: [.top, .bottom])
                 #endif
                 if let path = model.path {
@@ -611,27 +619,6 @@ struct NoteScreen: View {
             statusButtonView
         }
         .sharedBackgroundVisibility(.hidden)
-        if model.loaded, !model.missing {
-            // The date rides in the bar itself: the note scrolls edge to edge beneath the glass, so the fixed
-            // header row it replaces would have cut the text off hard.
-            ToolbarItem(placement: .principal) {
-                Button {
-                    bridge.restoreKeyboardAfterSheet = false
-                    bridge.showFormatPopover = false
-                    bridge.dismissKeyboard?()
-                    showingNoteInfo = true
-                } label: {
-                    Text(AppleNotesDateFormat.editorHeaderString(for: editedDate))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Note Info"))
-                .accessibilityIdentifier("note.timestamp")
-            }
-            .sharedBackgroundVisibility(.hidden)
-        }
         #else
         ToolbarItem(placement: .automatic) {
             statusButtonView
