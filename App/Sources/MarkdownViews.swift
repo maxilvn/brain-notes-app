@@ -240,6 +240,9 @@ final class TimestampButton: UIButton {
         titleLabel?.adjustsFontForContentSizeCategory = true
         titleLabel?.textAlignment = .center
         setTitleColor(.secondaryLabel, for: .normal)
+        // Born invisible: the scroll position's alpha decides when the date may appear, never a first flash.
+        alpha = 0
+        isUserInteractionEnabled = false
         accessibilityLabel = String(localized: "Note Info")
         accessibilityIdentifier = "note.timestamp"
     }
@@ -428,9 +431,10 @@ struct MarkdownTextView: UIViewRepresentable {
         /// drag of the user's own ends it at once.
         private var settleTimestampHiding = true
 
-        /// The rest position with the date tucked away: the deep top inset's height above the topmost offset, plus
-        /// a breath — without it the date's edge still ghosts through the fade zone at rest.
-        static let timestampHideRise: CGFloat = 54
+        /// The rest position above the note's topmost offset: far enough that the first text line clears the
+        /// edge fade entirely, no farther — hiding the date is the alpha's job (`updateTimestampVisibility`),
+        /// because no single rise can both tuck the date out of the glass and keep the text out of the fade.
+        static let timestampHideRise: CGFloat = 28
 
         @objc func timestampTapped() {
             onTimestampTap?()
@@ -441,15 +445,36 @@ struct MarkdownTextView: UIViewRepresentable {
             settleTimestampHiding = false
         }
 
-        /// When this editor opened. The settling only runs in its first moments — after that, the position belongs
-        /// to the caret and the user even if neither has scrolled yet (the keyboard appearing is not a drag).
-        private let openedAt = Date()
+        /// The date line's visibility follows the scroll itself: invisible where the note rests, fading in over
+        /// the last stretch of an upward pull, fully present at the note's very top. No spatial tuck can do that —
+        /// the rise that hides the date behind the bar also lifts the first text line into the fade.
+        func updateTimestampVisibility(in view: UITextView) {
+            guard let button = timestampButton, view.contentInset.top > 0 else { return }
+            let rest = -view.contentInset.top + Self.timestampHideRise
+            let progress = (rest - view.contentOffset.y) / 26
+            let alpha = max(0, min(1, progress))
+            button.alpha = alpha
+            // Invisible and untouchable together — a button you cannot see must not eat the text's touches.
+            button.isUserInteractionEnabled = alpha > 0.6
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            if let view = scrollView as? UITextView { updateTimestampVisibility(in: view) }
+        }
+
+        /// When the note's text first arrived. The settling runs in the moments after that — not after the screen
+        /// opened: over a real sync the content lands long after the chrome, and a window measured from the open
+        /// would have closed before there was anything to place. Once they pass, the position belongs to the caret
+        /// and the user even if neither has scrolled yet (the keyboard appearing is not a drag).
+        private var contentSeenAt: Date?
 
         /// One pass of the open-time settling (`settleTimestampHiding`): the note at rest, date tucked above the
         /// edge. Passes repeat over the first layout rounds because the bar measurement converges asynchronously.
         func applyTimestampHiding(in view: UITextView) {
-            guard settleTimestampHiding, view.window != nil, view.contentSize.height > 0,
-                  Date().timeIntervalSince(openedAt) < 0.8 else { return }
+            guard settleTimestampHiding, view.window != nil, view.contentSize.height > 0 else { return }
+            let seen = contentSeenAt ?? Date()
+            contentSeenAt = seen
+            guard Date().timeIntervalSince(seen) < 0.8 else { return }
             view.setContentOffset(CGPoint(x: 0, y: -view.contentInset.top + Self.timestampHideRise), animated: false)
         }
 
@@ -491,6 +516,7 @@ struct MarkdownTextView: UIViewRepresentable {
             if view.verticalScrollIndicatorInsets.top != top { view.verticalScrollIndicatorInsets.top = top }
             if view.verticalScrollIndicatorInsets.bottom != bottom { view.verticalScrollIndicatorInsets.bottom = bottom }
             applyTimestampHiding(in: view)
+            updateTimestampVisibility(in: view)
         }
 
         /// The note runs on under the keyboard and its bar, for their glass to show it through (`NoteScreen`). This is the

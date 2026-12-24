@@ -224,7 +224,15 @@ struct NoteListView: View {
             }
         }
         .navigationTitle(navigationHeaderTitle)
+        #if os(macOS)
         .navigationSubtitle(loaded && !isSelectingNotes ? noteCountSubtitle : "")
+        #else
+        // Big first, the way a folder opens in Apple Notes: the name only shrinks into the bar when it scrolls
+        // out of sight, never before. Two iOS 26 rules shape this: the toolbar-title API is the one it listens
+        // to, and a navigation subtitle — however useful the count — forces the compact centered title and
+        // forbids the large one entirely, so the phone leaves it out.
+        .toolbarTitleDisplayMode(.large)
+        #endif
         #if os(iOS)
         .modifier(PhoneListSearchableModifier(enabled: router.usesStack, query: $query))
         #endif

@@ -819,6 +819,15 @@ struct FolderRow: View {
                 }
         }
         .accessibilityIdentifier("folder.\(node.path)")
+        // The same delete the long-press menu offers, a swipe away — the confirmation alert still stands between
+        // the gesture and the notes inside.
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) {
+                confirmDelete = true
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
         .draggable(BrainDragPayload.folder(node.path))
         .brainFolderDropTarget(destinationFolder: node.path, allowsFolderDrop: true)
     }
