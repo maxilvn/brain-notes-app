@@ -422,8 +422,35 @@ struct MarkdownTextView: UIViewRepresentable {
         weak var timestampButton: TimestampButton?
         var onTimestampTap: (() -> Void)?
 
+        /// The note opens the way Apple Notes opens one: the date line tucked just above the top edge, the text's own
+        /// first line the topmost thing on screen. Scrolling up is what brings the date in. While this is on, the
+        /// layout passes keep the offset there until the bar measurement and the fonts have converged; the first
+        /// drag of the user's own ends it at once.
+        private var settleTimestampHiding = true
+
+        /// The rest position with the date tucked away: the deep top inset's height above the topmost offset, plus
+        /// a breath — without it the date's edge still ghosts through the fade zone at rest.
+        static let timestampHideRise: CGFloat = 54
+
         @objc func timestampTapped() {
             onTimestampTap?()
+        }
+
+        /// A pull of the user's own finger: the open-time settling must never fight it.
+        func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+            settleTimestampHiding = false
+        }
+
+        /// When this editor opened. The settling only runs in its first moments — after that, the position belongs
+        /// to the caret and the user even if neither has scrolled yet (the keyboard appearing is not a drag).
+        private let openedAt = Date()
+
+        /// One pass of the open-time settling (`settleTimestampHiding`): the note at rest, date tucked above the
+        /// edge. Passes repeat over the first layout rounds because the bar measurement converges asynchronously.
+        func applyTimestampHiding(in view: UITextView) {
+            guard settleTimestampHiding, view.window != nil, view.contentSize.height > 0,
+                  Date().timeIntervalSince(openedAt) < 0.8 else { return }
+            view.setContentOffset(CGPoint(x: 0, y: -view.contentInset.top + Self.timestampHideRise), animated: false)
         }
 
         /// How far the note's first row must come down so nothing of it hides behind the navigation bar. Simply the
@@ -463,6 +490,7 @@ struct MarkdownTextView: UIViewRepresentable {
             if view.contentInset.bottom != bottom { view.contentInset.bottom = bottom }
             if view.verticalScrollIndicatorInsets.top != top { view.verticalScrollIndicatorInsets.top = top }
             if view.verticalScrollIndicatorInsets.bottom != bottom { view.verticalScrollIndicatorInsets.bottom = bottom }
+            applyTimestampHiding(in: view)
         }
 
         /// The note runs on under the keyboard and its bar, for their glass to show it through (`NoteScreen`). This is the

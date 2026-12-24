@@ -613,6 +613,16 @@ struct NoteScreen: View {
         }
     }
 
+    /// While the keyboard is up the bar's trailing side belongs to the Done check alone — share and the more menu
+    /// step back out until it drops, the way Apple Notes clears the bar for writing.
+    private var editingWithKeyboard: Bool {
+        #if os(iOS)
+        bridge.isKeyboardActive || bridge.showFormatPopover
+        #else
+        false
+        #endif
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         #if os(iOS)
         ToolbarItem(placement: .statusIcon) {
@@ -675,7 +685,7 @@ struct NoteScreen: View {
             ToolbarSpacer(.fixed, placement: .topBarTrailing)
         }
         #endif
-        if model.loaded, !model.missing {
+        if model.loaded, !model.missing, !editingWithKeyboard {
             ToolbarItemGroup(placement: .trailingAction) {
                 ShareLink(
                     item: model.cleanShareText,
