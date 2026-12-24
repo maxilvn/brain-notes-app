@@ -303,7 +303,9 @@ struct NoteScreen: View {
                                        description: Text("It was deleted or moved. Anything unsynced was kept in Inbox."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                #if os(macOS)
                 noteTimestampHeader
+                #endif
                 MarkdownTextView(
                     text: model.body,
                     externalRevision: model.externalRevision,
@@ -327,6 +329,10 @@ struct NoteScreen: View {
                 // On under the keyboard and its bar, or their glass has only black behind it and no note to show. The
                 // text view makes room for them itself: `Coordinator.keyboardMoved`.
                 .ignoresSafeArea(.keyboard, edges: .bottom)
+                // Edge to edge under the navigation bar and the bottom bar: the system bars stay glass, the note
+                // scrolls beneath them and the automatic iOS scroll edge effect fades it out — no hard black cuts.
+                // `contentInsetAdjustmentBehavior` is `.automatic`, so the text view insets the content itself.
+                .ignoresSafeArea(.container, edges: [.top, .bottom])
                 #endif
                 if let path = model.path {
                     #if os(iOS)
@@ -605,6 +611,27 @@ struct NoteScreen: View {
             statusButtonView
         }
         .sharedBackgroundVisibility(.hidden)
+        if model.loaded, !model.missing {
+            // The date rides in the bar itself: the note scrolls edge to edge beneath the glass, so the fixed
+            // header row it replaces would have cut the text off hard.
+            ToolbarItem(placement: .principal) {
+                Button {
+                    bridge.restoreKeyboardAfterSheet = false
+                    bridge.showFormatPopover = false
+                    bridge.dismissKeyboard?()
+                    showingNoteInfo = true
+                } label: {
+                    Text(AppleNotesDateFormat.editorHeaderString(for: editedDate))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "Note Info"))
+                .accessibilityIdentifier("note.timestamp")
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         #else
         ToolbarItem(placement: .automatic) {
             statusButtonView
