@@ -140,3 +140,8 @@ The source code in this repository (`BrainMerge`, `BrainNotesKit`, and the `Brai
 
 - **Brand & App Store Notice:** The *"Brain Notes"* name, app icons (`App/Assets.xcassets/AppIcon.appiconset`), and marketing assets are the property of Itamar Gendelman. If you fork and distribute a modified version of the app, please use your own app name, bundle identifier, and icon so users are not confused about the official release.
 - **Third-Party Software:** Uses **[GRDB.swift](https://github.com/groue/GRDB.swift)** by Gwendal Roué ([MIT License](https://github.com/groue/GRDB.swift/blob/master/LICENSE)).
+
+
+## Fork additions (maxilvn)
+
+- **Hidden notes**: notes with `hidden: true` in frontmatter are filtered from lists, inbox, search, quick open and Spotlight paths. Long-press a note for Hide/Unhide; Settings → Show Hidden Notes reveals them marked with an eye-slash (device-local). Synced via Git like pins.
