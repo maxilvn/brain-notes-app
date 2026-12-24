@@ -87,10 +87,9 @@ struct RecentlyDeletedListView: View {
                 }
             }
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Delete \(app.trashedNotes.count) notes permanently?"),
-            isPresented: $confirmEmpty,
-            titleVisibility: .visible
+            isPresented: $confirmEmpty
         ) {
             Button("Delete Permanently", role: .destructive) {
                 Task { await app.emptyTrash(router: router) }
@@ -99,13 +98,12 @@ struct RecentlyDeletedListView: View {
         } message: {
             Text("This removes them from _trash/ in your GitHub repo and can’t be undone.")
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Delete “\(pendingPermanentDelete?.title ?? "")” permanently?"),
             isPresented: Binding(
                 get: { pendingPermanentDelete != nil },
                 set: { if !$0 { pendingPermanentDelete = nil } }
-            ),
-            titleVisibility: .visible
+            )
         ) {
             if let item = pendingPermanentDelete {
                 Button("Delete Permanently", role: .destructive) {
@@ -253,10 +251,9 @@ struct TrashedNoteDetailView: View {
                 }
             }
         }
-        .confirmationDialog(
+        .alert(
             String(localized: "Delete “\(displayTitle)” permanently?"),
-            isPresented: $confirmDelete,
-            titleVisibility: .visible
+            isPresented: $confirmDelete
         ) {
             Button("Delete Permanently", role: .destructive) {
                 Task { await app.deletePermanentlyFromTrash(path: path, router: router) }

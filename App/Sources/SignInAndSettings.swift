@@ -1177,7 +1177,7 @@ struct SettingsView: View {
         .animation(.default, value: isSignedOut)
         .animation(.default, value: app.reSignInError != nil)
         .navigationTitle("Settings")
-        .confirmationDialog("Sign out and wipe this device?", isPresented: $confirmWipe) {
+        .alert("Sign out and wipe this device?", isPresented: $confirmWipe) {
             Button("Sign out and wipe", role: .destructive) {
                 Task { await app.signOutAndWipe() }
             }

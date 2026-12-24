@@ -216,44 +216,11 @@ struct FoldersView: View {
                 }
             }
             Section {
-                if !app.listPreferences.homeInboxCollapsed {
-                    RouteLink(.allNotes) {
-                        CountRow(title: String(localized: "All Notes"), systemImage: "folder", count: app.noteCount)
-                    }
-                    .accessibilityIdentifier("home.allNotes")
-
-                    RouteLink(.inbox) {
-                        CountRow(title: String(localized: "Inbox"), systemImage: "tray", count: app.inboxCount)
-                    }
-                    .accessibilityIdentifier("home.inbox")
-                    .brainFolderDropTarget(destinationFolder: PathPolicy.inboxFolder, allowsFolderDrop: false)
-
-                    if !router.usesStack {
-                        RouteLink(.rootNotes) {
-                            CountRow(title: String(localized: "Notes"), systemImage: "note.text", count: app.rootNotes.count)
-                        }
-                        .accessibilityIdentifier("home.rootNotes")
-                        .brainFolderDropTarget(destinationFolder: "", allowsFolderDrop: true)
-                    }
+                RouteLink(.inbox) {
+                    CountRow(title: String(localized: "Inbox"), systemImage: "tray", count: app.inboxCount)
                 }
-            } header: {
-                HomeSectionHeader(
-                    title: router.usesStack ? LocalizedStringKey("Inbox") : LocalizedStringKey("Notes"),
-                    collapsed: app.listPreferences.homeInboxCollapsed,
-                    accessibilityID: "home.inboxSection.toggle"
-                ) {
-                    app.updateListPreferences { $0.homeInboxCollapsed.toggle() }
-                }
-            }
-            if router.usesStack {
-                let pinnedRoot = app.rootNotes.filter(\.isPinned)
-                if !pinnedRoot.isEmpty {
-                    Section("Pinned") {
-                        ForEach(pinnedRoot) { note in
-                            NoteLinkRow(note: note)
-                        }
-                    }
-                }
+                .accessibilityIdentifier("home.inbox")
+                .brainFolderDropTarget(destinationFolder: PathPolicy.inboxFolder, allowsFolderDrop: false)
             }
             if !app.folders.isEmpty {
                 Section {
@@ -281,26 +248,6 @@ struct FoldersView: View {
                         )
                     }
                     .accessibilityIdentifier("home.trash")
-                }
-            }
-            if router.usesStack {
-                let unpinnedRoot = app.rootNotes.filter { !$0.isPinned }
-                if !unpinnedRoot.isEmpty {
-                    Section {
-                        if !app.listPreferences.homeNotesCollapsed {
-                            ForEach(unpinnedRoot) { note in
-                                NoteLinkRow(note: note)
-                            }
-                        }
-                    } header: {
-                        HomeSectionHeader(
-                            title: LocalizedStringKey("Notes"),
-                            collapsed: app.listPreferences.homeNotesCollapsed,
-                            accessibilityID: "home.notesSection.toggle"
-                        ) {
-                            app.updateListPreferences { $0.homeNotesCollapsed.toggle() }
-                        }
-                    }
                 }
             }
             if app.noteCount == 0, !app.snapshot.state.isBusy {

@@ -27,12 +27,8 @@ public struct ListPreferences: Codable, Sendable, Equatable {
     public var spotlightIndexingEnabled: Bool
     /// Automatically move ticked checklist items (`- [x]`) to the bottom of their list (ON by default, matching Apple Notes).
     public var autoSortCheckedTasks: Bool
-    /// Home screen (iPhone): the smart-rows section (`All Notes`/`Inbox`) collapsed (OFF by default).
-    public var homeInboxCollapsed: Bool
     /// Home screen (iPhone): the folders section collapsed (OFF by default).
     public var homeFoldersCollapsed: Bool
-    /// Home screen (iPhone): the root-notes section collapsed (OFF by default).
-    public var homeNotesCollapsed: Bool
 
     public init(
         sortBy: NoteSortField = .defaultEdited,
@@ -43,9 +39,7 @@ public struct ListPreferences: Codable, Sendable, Equatable {
         hideWhenInactive: Bool = false,
         spotlightIndexingEnabled: Bool = false,
         autoSortCheckedTasks: Bool = true,
-        homeInboxCollapsed: Bool = false,
-        homeFoldersCollapsed: Bool = false,
-        homeNotesCollapsed: Bool = false
+        homeFoldersCollapsed: Bool = false
     ) {
         self.sortBy = sortBy
         self.newestFirst = newestFirst
@@ -55,9 +49,7 @@ public struct ListPreferences: Codable, Sendable, Equatable {
         self.hideWhenInactive = hideWhenInactive
         self.spotlightIndexingEnabled = spotlightIndexingEnabled
         self.autoSortCheckedTasks = autoSortCheckedTasks
-        self.homeInboxCollapsed = homeInboxCollapsed
         self.homeFoldersCollapsed = homeFoldersCollapsed
-        self.homeNotesCollapsed = homeNotesCollapsed
     }
 
     public init(from decoder: Decoder) throws {
@@ -70,9 +62,7 @@ public struct ListPreferences: Codable, Sendable, Equatable {
         hideWhenInactive = try c.decodeIfPresent(Bool.self, forKey: .hideWhenInactive) ?? false
         spotlightIndexingEnabled = try c.decodeIfPresent(Bool.self, forKey: .spotlightIndexingEnabled) ?? false
         autoSortCheckedTasks = try c.decodeIfPresent(Bool.self, forKey: .autoSortCheckedTasks) ?? true
-        homeInboxCollapsed = try c.decodeIfPresent(Bool.self, forKey: .homeInboxCollapsed) ?? false
         homeFoldersCollapsed = try c.decodeIfPresent(Bool.self, forKey: .homeFoldersCollapsed) ?? false
-        homeNotesCollapsed = try c.decodeIfPresent(Bool.self, forKey: .homeNotesCollapsed) ?? false
     }
 
     /// Sort a slice of notes according to these preferences.
