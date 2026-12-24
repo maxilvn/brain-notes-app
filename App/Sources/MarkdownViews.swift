@@ -265,6 +265,13 @@ struct MarkdownTextView: UIViewRepresentable {
         // The note scrolls edge to edge under the bars (`NoteScreen`): insets are managed by the coordinator,
         // not by the system's automatic adjustment, which does not reach through the representable reliably.
         view.contentInsetAdjustmentBehavior = .never
+        // The automatic edge effect does not reach through the representable either: it never learns that the note
+        // runs under the bars, so nothing fades. The soft style is asked for explicitly, top and bottom, for the
+        // progressive dissolve the notes have in Apple Notes.
+        if #available(iOS 26.0, *) {
+            view.topEdgeEffect.style = .soft
+            view.bottomEdgeEffect.style = .soft
+        }
         view.alwaysBounceVertical = true
         view.backgroundColor = BrainChrome.iosEditorCanvasUI
         view.dataDetectorTypes = []
