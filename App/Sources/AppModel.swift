@@ -154,6 +154,8 @@ final class AppModel {
     static let editorZoomKey = "bn.editorZoomScale"
     /// Device-local appearance preference on iPhone/iPad (`system`, `light`, `dark`).
     static let appearanceKey = "bn.appearance"
+    /// Device-local display preference: show notes marked `hidden: true` (so they can be unhidden). Default off.
+    static let showHiddenNotesKey = "bn.showHiddenNotes"
     static let minEditorZoomScale: CGFloat = 0.75
     static let maxEditorZoomScale: CGFloat = 2.50
     static let editorZoomStep: CGFloat = 0.10
@@ -259,6 +261,8 @@ final class AppModel {
     private(set) var editorZoomScale: CGFloat = 1.0
     /// Device-local appearance mode on iPhone/iPad (`system`, `light`, `dark`).
     private(set) var appearance: AppAppearance = .system
+    /// Device-local: include `hidden: true` notes in lists and search, marked, so they can be unhidden.
+    private(set) var showHiddenNotes = false
     /// At most one pending validated `brainnotes://page/<path>` or Universal Link waiting for launch/sync readiness.
     private(set) var pendingPageDeepLink: NoteDeepLink?
     /// One resolved backlink mention shown in the collapsible Linked Mentions footer.
@@ -379,6 +383,7 @@ final class AppModel {
         let savedZoom = self.defaults.double(forKey: Self.editorZoomKey)
         self.editorZoomScale = savedZoom > 0 ? Self.clampedEditorZoom(CGFloat(savedZoom)) : 1.0
         self.appearance = self.defaults.string(forKey: Self.appearanceKey).flatMap(AppAppearance.init(rawValue:)) ?? .system
+        self.showHiddenNotes = self.defaults.bool(forKey: Self.showHiddenNotesKey)
         self.webSession = webSession ?? (options.demo || !sessions.usesSystemSideEffects ? .inert() : .system())
         self.usesSystemClipboard = !options.demo && sessions.usesSystemSideEffects
         if options.screen == "search" {
@@ -2282,6 +2287,7 @@ final class AppModel {
 
     func reloadLists() async {
         guard let s = session else { return }
+        s.store.index.includeHidden = showHiddenNotes
         if !s.isDemo {
             if !sessionOwnerVerifiedThisLaunch {
                 clearLoadedNoteLists()
@@ -2649,6 +2655,13 @@ final class AppModel {
         guard next != appearance else { return }
         appearance = next
         defaults.set(next.rawValue, forKey: Self.appearanceKey)
+    }
+
+    func setShowHiddenNotes(_ next: Bool) {
+        guard next != showHiddenNotes else { return }
+        showHiddenNotes = next
+        defaults.set(next, forKey: Self.showHiddenNotesKey)
+        Task { await reloadLists() }
     }
 
     func status(of path: String) -> NoteSyncStatus { statuses[PathKey(path)] ?? .synced }
@@ -3128,6 +3141,44 @@ final class AppModel {
 
     func togglePin(path: String) async {
         await setPinned(!isPinned(path), paths: [path])
+    }
+
+    func isHidden(_ path: String) -> Bool {
+        if let editor = liveOpenEditors.first(where: { $0.path.map { sameBytes($0, path) } == true }) {
+            return editor.isHidden
+        }
+        return session?.store.index.note(path: path)?.isHidden ?? false
+    }
+
+    func toggleHidden(path: String) async {
+        await setHidden(!isHidden(path), paths: [path])
+    }
+
+    /// Sets or clears `hidden: true` on the notes, same write path as pins. Hidden notes keep syncing; they only
+    /// leave the visible lists when `showHiddenNotes` is off. No undo record: unhiding is one tap in the same menu.
+    func setHidden(_ hidden: Bool, paths: [String]) async {
+        let unique = Self.uniquePaths(paths)
+        guard !unique.isEmpty, let s = session else { return }
+        for path in unique {
+            let matchingEditors = liveOpenEditors.filter { $0.path.map { sameBytes($0, path) } == true }
+            if let primary = matchingEditors.first {
+                if primary.isHidden != hidden {
+                    await primary.toggleHidden(app: self)
+                }
+                continue
+            }
+            do {
+                try await Task.detached {
+                    guard let current = try s.store.read(path) else { return }
+                    let updated = NoteText.settingHidden(hidden, in: current)
+                    _ = try s.store.save(path: path, text: updated, editingFrom: current)
+                }.value
+            } catch {
+                log.error("hide toggle failed")
+            }
+        }
+        await noteSaved(changedPaths: unique)
+        syncImmediatelyIfReady()
     }
 
     func setPinned(_ pinned: Bool, paths: [String]) async {

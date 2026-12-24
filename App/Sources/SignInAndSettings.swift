@@ -931,6 +931,13 @@ struct SettingsView: View {
         )
     }
 
+    private var showHiddenBinding: Binding<Bool> {
+        Binding(
+            get: { app.showHiddenNotes },
+            set: { app.setShowHiddenNotes($0) }
+        )
+    }
+
     #if os(macOS)
     private var hideWhenInactiveBinding: Binding<Bool> {
         Binding(
@@ -1079,6 +1086,14 @@ struct SettingsView: View {
                 Text("Editor")
             } footer: {
                 Text("Automatically move ticked checklist items to the bottom of their list.")
+            }
+            Section {
+                Toggle("Show Hidden Notes", isOn: showHiddenBinding)
+                    .accessibilityIdentifier("settings.showHidden")
+            } header: {
+                Text("Hidden Notes")
+            } footer: {
+                Text("Notes hidden from the menus stay in your repository and keep syncing. Turn this on to see them marked with an eye-slash, so you can unhide them.")
             }
             #if os(macOS)
             Section {

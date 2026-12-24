@@ -47,27 +47,45 @@ public enum NoteText {
 
     /// Sets or clears `pinned: true` in YAML frontmatter, removing the frontmatter block completely if empty.
     public static func settingPinned(_ pinned: Bool, in text: String) -> String {
-        if isPinned(text) == pinned { return text }
+        settingFrontmatterFlag(pinned, key: "pinned", isSet: isPinned(text), in: text)
+    }
+
+    /// `hidden: true` in YAML frontmatter, synced across iPhone and Mac via Git. Hidden notes stay in the
+    /// repository and keep syncing; the lists, inbox, search and switcher just do not show them.
+    public static func isHidden(_ text: String) -> Bool {
+        let (fm, _) = split(text)
+        guard !fm.isEmpty, let raw = frontmatterValue(fm, key: "hidden")?.lowercased() else { return false }
+        return raw == "true" || raw == "yes" || raw == "1"
+    }
+
+    /// Sets or clears `hidden: true` in YAML frontmatter, same rules as `settingPinned`.
+    public static func settingHidden(_ hidden: Bool, in text: String) -> String {
+        settingFrontmatterFlag(hidden, key: "hidden", isSet: isHidden(text), in: text)
+    }
+
+    /// Sets or clears a boolean `key: true` flag in YAML frontmatter, removing the frontmatter block completely if empty.
+    private static func settingFrontmatterFlag(_ flag: Bool, key: String, isSet: Bool, in text: String) -> String {
+        if isSet == flag { return text }
         let rawEnding = MarkdownEdits.lineEnding(in: text, at: 0)
         let ending = rawEnding == "\r\n" ? "\r\n" : "\n"
         let (fm, body) = split(text)
         if fm.isEmpty {
-            guard pinned else { return text }
-            return "---" + ending + "pinned: true" + ending + "---" + ending + body
+            guard flag else { return text }
+            return "---" + ending + key + ": true" + ending + "---" + ending + body
         }
         var rawLines = lines(fm)
         // First and last lines are the opening and closing `---` delimiters.
         guard rawLines.count >= 2 else {
-            return pinned ? ("---" + ending + "pinned: true" + ending + "---" + ending + body) : body
+            return flag ? ("---" + ending + key + ": true" + ending + "---" + ending + body) : body
         }
         let openFence = rawLines.removeFirst()
         let closeFence = rawLines.removeLast()
         rawLines.removeAll { line in
             let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
-            return trimmed.hasPrefix("pinned:")
+            return trimmed.hasPrefix(key + ":")
         }
-        if pinned {
-            rawLines.append("pinned: true")
+        if flag {
+            rawLines.append(key + ": true")
         }
         if rawLines.isEmpty {
             return body

@@ -984,6 +984,12 @@ struct NoteLinkRow: View {
         }
 
         Button {
+            Task { await app.toggleHidden(path: note.path) }
+        } label: {
+            Label(note.isHidden ? LocalizedStringKey("Unhide Note") : LocalizedStringKey("Hide Note"), systemImage: note.isHidden ? "eye" : "eye.slash")
+        }
+
+        Button {
             Task { _ = await app.duplicateNotes(paths: [note.path]) }
         } label: {
             Label("Duplicate Note", systemImage: "plus.square.on.square")
@@ -1000,6 +1006,7 @@ struct NoteLinkRow: View {
         let targets = contextTargetPaths
         let batch = targets.count > 1
         let anyUnpinned = batch ? targets.contains { !app.isPinned($0) } : !note.isPinned
+        let anyVisible = batch ? targets.contains { !app.isHidden($0) } : !note.isHidden
 
         Button {
             Task { await app.setPinned(anyUnpinned, paths: targets) }
@@ -1008,6 +1015,16 @@ struct NoteLinkRow: View {
                 Label(anyUnpinned ? String(localized: "Pin \(targets.count) Notes") : String(localized: "Unpin \(targets.count) Notes"), systemImage: anyUnpinned ? "pin" : "pin.slash")
             } else {
                 Label(note.isPinned ? LocalizedStringKey("Unpin Note") : LocalizedStringKey("Pin Note"), systemImage: note.isPinned ? "pin.slash" : "pin")
+            }
+        }
+
+        Button {
+            Task { await app.setHidden(anyVisible, paths: targets) }
+        } label: {
+            if batch {
+                Label(anyVisible ? String(localized: "Hide \(targets.count) Notes") : String(localized: "Unhide \(targets.count) Notes"), systemImage: anyVisible ? "eye.slash" : "eye")
+            } else {
+                Label(note.isHidden ? LocalizedStringKey("Unhide Note") : LocalizedStringKey("Hide Note"), systemImage: note.isHidden ? "eye" : "eye.slash")
             }
         }
 
@@ -1248,6 +1265,13 @@ struct NoteRow: View {
                             .foregroundStyle(activeSelected ? Color.white : Color.orange)
                             .transition(.scale(scale: 0.5).combined(with: .opacity))
                             .accessibilityLabel("Pinned")
+                    }
+                    if note.isHidden {
+                        Image(systemName: "eye.slash")
+                            .font(.caption2)
+                            .foregroundStyle(activeSelected ? Color.white : Color.secondary)
+                            .transition(.scale(scale: 0.5).combined(with: .opacity))
+                            .accessibilityLabel("Hidden")
                     }
                 }
                 .animation(.snappy(duration: 0.22, extraBounce: 0.08), value: note.isPinned)

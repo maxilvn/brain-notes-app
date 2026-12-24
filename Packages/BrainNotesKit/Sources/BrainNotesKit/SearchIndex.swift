@@ -11,6 +11,7 @@ public struct IndexedNote: Sendable, Equatable, Identifiable {
     public var snippet: String
     public var isConflictCopy: Bool
     public var isPinned: Bool
+    public var isHidden: Bool
 
     public init(
         path: String,
@@ -20,7 +21,8 @@ public struct IndexedNote: Sendable, Equatable, Identifiable {
         created: Date? = nil,
         snippet: String,
         isConflictCopy: Bool,
-        isPinned: Bool = false
+        isPinned: Bool = false,
+        isHidden: Bool = false
     ) {
         self.path = path
         self.title = title
@@ -30,6 +32,7 @@ public struct IndexedNote: Sendable, Equatable, Identifiable {
         self.snippet = snippet
         self.isConflictCopy = isConflictCopy
         self.isPinned = isPinned
+        self.isHidden = isHidden
     }
 }
 
@@ -46,6 +49,9 @@ public struct SearchHit: Sendable, Equatable, Identifiable {
 /// `index.sqlite`: derived list + FTS5 index. Delete and rebuild from the files on any problem.
 public final class SearchIndex: @unchecked Sendable {
     public let queue: DatabaseQueue
+    /// When true, notes with `hidden: true` frontmatter are included in lists and search. Default false: they stay
+    /// invisible everywhere while still syncing. The flag is display-only device state; the notes are never touched.
+    public var includeHidden = false
     /// True when the database had to be recreated; the caller rebuilds from the files.
     public let wasReset: Bool
 
@@ -78,7 +84,7 @@ public final class SearchIndex: @unchecked Sendable {
                 CREATE TABLE IF NOT EXISTS notes(
                   path TEXT PRIMARY KEY, title TEXT NOT NULL, folder TEXT NOT NULL,
                   modified REAL, created REAL, snippet TEXT NOT NULL DEFAULT '', is_conflict INTEGER NOT NULL DEFAULT 0,
-                  is_pinned INTEGER NOT NULL DEFAULT 0);
+                  is_pinned INTEGER NOT NULL DEFAULT 0, is_hidden INTEGER NOT NULL DEFAULT 0);
                 CREATE INDEX IF NOT EXISTS notes_folder ON notes(folder);
                 CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(
                   path UNINDEXED, title, body, stems, tokenize = 'unicode61 remove_diacritics 2');
@@ -87,6 +93,9 @@ public final class SearchIndex: @unchecked Sendable {
             let existingCols = (try? db.columns(in: "notes").map(\.name)) ?? []
             if !existingCols.contains("is_pinned") {
                 try db.execute(sql: "ALTER TABLE notes ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0")
+            }
+            if !existingCols.contains("is_hidden") {
+                try db.execute(sql: "ALTER TABLE notes ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0")
             }
             if !existingCols.contains("created") {
                 try db.execute(sql: "ALTER TABLE notes ADD COLUMN created REAL")
@@ -104,7 +113,7 @@ public final class SearchIndex: @unchecked Sendable {
         }
     }
 
-    static let schemaVersion = "5"
+    static let schemaVersion = "6"
 
     // MARK: derive
 
@@ -124,12 +133,12 @@ public final class SearchIndex: @unchecked Sendable {
         let body = NoteText.searchableBody(of: text, title: title)
         let createdStamp = (created ?? modified)?.timeIntervalSince1970
         try db.execute(sql: """
-            INSERT INTO notes(path, title, folder, modified, created, snippet, is_conflict, is_pinned) VALUES(?,?,?,?,?,?,?,?)
+            INSERT INTO notes(path, title, folder, modified, created, snippet, is_conflict, is_pinned, is_hidden) VALUES(?,?,?,?,?,?,?,?,?)
             ON CONFLICT(path) DO UPDATE SET title=excluded.title, folder=excluded.folder, modified=excluded.modified,
               created=COALESCE(notes.created, excluded.created, excluded.modified),
-              snippet=excluded.snippet, is_conflict=excluded.is_conflict, is_pinned=excluded.is_pinned
+              snippet=excluded.snippet, is_conflict=excluded.is_conflict, is_pinned=excluded.is_pinned, is_hidden=excluded.is_hidden
             """, arguments: [path, title, folder(of: path), modified?.timeIntervalSince1970, createdStamp,
-                             NoteText.snippet(of: text, title: title), NoteText.isConflictCopy(text), NoteText.isPinned(text)])
+                             NoteText.snippet(of: text, title: title), NoteText.isConflictCopy(text), NoteText.isPinned(text), NoteText.isHidden(text)])
         // The upsert keeps the row's rowid, and the full-text row shares it.
         guard let rowid = try noteRowid(db, path: path) else { return }
         try db.execute(sql: "DELETE FROM fts WHERE rowid = ?", arguments: [rowid])
@@ -220,40 +229,50 @@ public final class SearchIndex: @unchecked Sendable {
 
     /// Newest first when dates are known; notes without a date sort by title after them.
     public func notes(inFolder folder: String? = nil) async -> [IndexedNote] {
-        (try? await queue.read { db in try Self.fetchNotes(db, folder: folder) }) ?? []
+        let showHidden = includeHidden
+        return (try? await queue.read { db in try Self.fetchNotes(db, folder: folder, includeHidden: showHidden) }) ?? []
     }
 
     public func notesSync(inFolder folder: String? = nil) -> [IndexedNote] {
-        (try? queue.read { db in try Self.fetchNotes(db, folder: folder) }) ?? []
+        let showHidden = includeHidden
+        return (try? queue.read { db in try Self.fetchNotes(db, folder: folder, includeHidden: showHidden) }) ?? []
     }
 
     /// Notes directly in the inbox, every spelling together: `_inbox`, `_Inbox` and `_INBOX` are one Inbox, so a
     /// note a sync brought in GitHub's spelling shows next to the ones made here.
     public func inboxNotes() async -> [IndexedNote] {
-        (try? await queue.read { db in try Self.fetchInbox(db) }) ?? []
+        let showHidden = includeHidden
+        return (try? await queue.read { db in try Self.fetchInbox(db, includeHidden: showHidden) }) ?? []
     }
 
     public func inboxNotesSync() -> [IndexedNote] {
-        (try? queue.read { db in try Self.fetchInbox(db) }) ?? []
+        let showHidden = includeHidden
+        return (try? queue.read { db in try Self.fetchInbox(db, includeHidden: showHidden) }) ?? []
     }
 
     private static let order = "ORDER BY modified IS NULL, modified DESC, title COLLATE NOCASE"
 
-    private static func fetchInbox(_ db: Database) throws -> [IndexedNote] {
+    /// The SQL fragment excluding hidden notes, or empty when they are shown. `hasWhere` is true when the
+    /// query already carries a WHERE clause the fragment must append to with AND.
+    private static func hiddenClause(includeHidden: Bool, hasWhere: Bool) -> String {
+        includeHidden ? "" : (hasWhere ? " AND is_hidden = 0" : " WHERE is_hidden = 0")
+    }
+
+    private static func fetchInbox(_ db: Database, includeHidden: Bool) throws -> [IndexedNote] {
         let spellings = try String.fetchAll(db, sql: "SELECT DISTINCT folder FROM notes").filter(PathPolicy.isInbox)
         guard !spellings.isEmpty else { return [] }
         let marks = Array(repeating: "?", count: spellings.count).joined(separator: ",")
-        let rows = try Row.fetchAll(db, sql: "SELECT * FROM notes WHERE folder IN (\(marks)) \(order)",
+        let rows = try Row.fetchAll(db, sql: "SELECT * FROM notes WHERE folder IN (\(marks))\(hiddenClause(includeHidden: includeHidden, hasWhere: true)) \(order)",
                                     arguments: StatementArguments(spellings))
         return rows.map(Self.note)
     }
 
-    private static func fetchNotes(_ db: Database, folder: String?) throws -> [IndexedNote] {
+    private static func fetchNotes(_ db: Database, folder: String?, includeHidden: Bool) throws -> [IndexedNote] {
         let rows: [Row]
         if let folder {
-            rows = try Row.fetchAll(db, sql: "SELECT * FROM notes WHERE folder = ? \(order)", arguments: [folder])
+            rows = try Row.fetchAll(db, sql: "SELECT * FROM notes WHERE folder = ?\(hiddenClause(includeHidden: includeHidden, hasWhere: true)) \(order)", arguments: [folder])
         } else {
-            rows = try Row.fetchAll(db, sql: "SELECT * FROM notes \(order)")
+            rows = try Row.fetchAll(db, sql: "SELECT * FROM notes\(hiddenClause(includeHidden: includeHidden, hasWhere: false)) \(order)")
         }
         return rows.map(Self.note)
     }
@@ -263,12 +282,14 @@ public final class SearchIndex: @unchecked Sendable {
     }
 
     public func allPaths() async -> [String] {
-        (try? await queue.read { db in try String.fetchAll(db, sql: "SELECT path FROM notes") }) ?? []
+        let showHidden = includeHidden
+        return (try? await queue.read { db in try String.fetchAll(db, sql: "SELECT path FROM notes\(Self.hiddenClause(includeHidden: showHidden, hasWhere: false))") }) ?? []
     }
 
     public func pinnedNotes() async -> [IndexedNote] {
-        (try? await queue.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM notes WHERE is_pinned = 1 \(Self.order)").map(Self.note)
+        let showHidden = includeHidden
+        return (try? await queue.read { db in
+            try Row.fetchAll(db, sql: "SELECT * FROM notes WHERE is_pinned = 1\(Self.hiddenClause(includeHidden: showHidden, hasWhere: true)) \(Self.order)").map(Self.note)
         }) ?? []
     }
 
@@ -278,7 +299,8 @@ public final class SearchIndex: @unchecked Sendable {
         return IndexedNote(path: r["path"], title: r["title"], folder: r["folder"],
                            modified: modified, created: created,
                            snippet: r["snippet"], isConflictCopy: r["is_conflict"],
-                           isPinned: (r["is_pinned"] as Bool?) ?? false)
+                           isPinned: (r["is_pinned"] as Bool?) ?? false,
+                           isHidden: (r["is_hidden"] as Bool?) ?? false)
     }
 
     public func count() -> Int {
@@ -298,11 +320,13 @@ public final class SearchIndex: @unchecked Sendable {
     /// Prefix-matching full text search over title + body, Hebrew and English.
     public func search(_ query: String, limit: Int = 50) async -> [SearchHit] {
         guard let match = Self.matchExpression(query) else { return [] }
+        // FTS rows share their note's rowid, so hidden notes drop out without touching the match itself.
+        let hiddenFilter = includeHidden ? "" : "AND rowid NOT IN (SELECT rowid FROM notes WHERE is_hidden = 1)"
         return (try? await queue.read { db in
             try Row.fetchAll(db, sql: """
                 SELECT path, highlight(fts, 1, char(57344), char(57345)) AS t,
                        snippet(fts, 2, char(57344), char(57345), '…', 16) AS s
-                FROM fts WHERE fts MATCH ? ORDER BY rank LIMIT ?
+                FROM fts WHERE fts MATCH ? \(hiddenFilter) ORDER BY rank LIMIT ?
                 """, arguments: [match, limit]).compactMap { r -> SearchHit? in
                 guard let path = r["path"] as String?, !path.isEmpty else { return nil }
                 let title = (r["t"] as String?) ?? ""

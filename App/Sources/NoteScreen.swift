@@ -58,6 +58,10 @@ final class NoteEditorModel {
         NoteText.isPinned(prefix + body)
     }
 
+    var isHidden: Bool {
+        NoteText.isHidden(prefix + body)
+    }
+
     var shareTitle: String {
         NoteText.title(of: prefix + body, path: path ?? "Note.md")
     }
@@ -104,6 +108,17 @@ final class NoteEditorModel {
     /// Toggles `pinned: true` in invisible frontmatter without disturbing body cursor or undo history.
     func togglePinned(app: AppModel) async {
         let updated = NoteText.settingPinned(!isPinned, in: prefix + body)
+        let (fm, _) = NoteText.split(updated)
+        prefix = fm
+        hasUnsaved = true
+        edits += 1
+        await saveNow(app)
+        app.syncImmediatelyIfReady()
+    }
+
+    /// Toggles `hidden: true` in invisible frontmatter, same undisturbed save path as `togglePinned`.
+    func toggleHidden(app: AppModel) async {
+        let updated = NoteText.settingHidden(!isHidden, in: prefix + body)
         let (fm, _) = NoteText.split(updated)
         prefix = fm
         hasUnsaved = true
