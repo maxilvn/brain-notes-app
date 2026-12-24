@@ -65,16 +65,6 @@ struct FoldersView: View {
                     .accessibilityIdentifier("compose.button")
                 }
             }
-            if app.canPresentQuickSwitcher {
-                ToolbarItem(placement: .trailingAction) {
-                    Button {
-                        app.presentQuickSwitcher()
-                    } label: {
-                        Label("Quick Open…", systemImage: "sparkle.magnifyingglass")
-                    }
-                    .accessibilityIdentifier("folders.quickOpen")
-                }
-            }
             if router.usesStack {
                 DefaultToolbarItem(kind: .search, placement: .bottomBar)
                 ToolbarSpacer(.flexible, placement: .bottomBar)
@@ -225,24 +215,34 @@ struct FoldersView: View {
                     .accessibilityIdentifier("home.attention")
                 }
             }
-            Section(router.usesStack ? LocalizedStringKey("Inbox") : LocalizedStringKey("Notes")) {
-                RouteLink(.allNotes) {
-                    CountRow(title: String(localized: "All Notes"), systemImage: "folder", count: app.noteCount)
-                }
-                .accessibilityIdentifier("home.allNotes")
-
-                RouteLink(.inbox) {
-                    CountRow(title: String(localized: "Inbox"), systemImage: "tray", count: app.inboxCount)
-                }
-                .accessibilityIdentifier("home.inbox")
-                .brainFolderDropTarget(destinationFolder: PathPolicy.inboxFolder, allowsFolderDrop: false)
-
-                if !router.usesStack {
-                    RouteLink(.rootNotes) {
-                        CountRow(title: String(localized: "Notes"), systemImage: "note.text", count: app.rootNotes.count)
+            Section {
+                if !app.listPreferences.homeInboxCollapsed {
+                    RouteLink(.allNotes) {
+                        CountRow(title: String(localized: "All Notes"), systemImage: "folder", count: app.noteCount)
                     }
-                    .accessibilityIdentifier("home.rootNotes")
-                    .brainFolderDropTarget(destinationFolder: "", allowsFolderDrop: true)
+                    .accessibilityIdentifier("home.allNotes")
+
+                    RouteLink(.inbox) {
+                        CountRow(title: String(localized: "Inbox"), systemImage: "tray", count: app.inboxCount)
+                    }
+                    .accessibilityIdentifier("home.inbox")
+                    .brainFolderDropTarget(destinationFolder: PathPolicy.inboxFolder, allowsFolderDrop: false)
+
+                    if !router.usesStack {
+                        RouteLink(.rootNotes) {
+                            CountRow(title: String(localized: "Notes"), systemImage: "note.text", count: app.rootNotes.count)
+                        }
+                        .accessibilityIdentifier("home.rootNotes")
+                        .brainFolderDropTarget(destinationFolder: "", allowsFolderDrop: true)
+                    }
+                }
+            } header: {
+                HomeSectionHeader(
+                    title: router.usesStack ? LocalizedStringKey("Inbox") : LocalizedStringKey("Notes"),
+                    collapsed: app.listPreferences.homeInboxCollapsed,
+                    accessibilityID: "home.inboxSection.toggle"
+                ) {
+                    app.updateListPreferences { $0.homeInboxCollapsed.toggle() }
                 }
             }
             if router.usesStack {
@@ -256,8 +256,18 @@ struct FoldersView: View {
                 }
             }
             if !app.folders.isEmpty {
-                Section("Folders") {
-                    ForEach(app.folders) { FolderRow(node: $0) }
+                Section {
+                    if !app.listPreferences.homeFoldersCollapsed {
+                        ForEach(app.folders) { FolderRow(node: $0) }
+                    }
+                } header: {
+                    HomeSectionHeader(
+                        title: LocalizedStringKey("Folders"),
+                        collapsed: app.listPreferences.homeFoldersCollapsed,
+                        accessibilityID: "home.foldersSection.toggle"
+                    ) {
+                        app.updateListPreferences { $0.homeFoldersCollapsed.toggle() }
+                    }
                 }
             }
             if !app.trashedNotes.isEmpty {
@@ -276,9 +286,19 @@ struct FoldersView: View {
             if router.usesStack {
                 let unpinnedRoot = app.rootNotes.filter { !$0.isPinned }
                 if !unpinnedRoot.isEmpty {
-                    Section("Notes") {
-                        ForEach(unpinnedRoot) { note in
-                            NoteLinkRow(note: note)
+                    Section {
+                        if !app.listPreferences.homeNotesCollapsed {
+                            ForEach(unpinnedRoot) { note in
+                                NoteLinkRow(note: note)
+                            }
+                        }
+                    } header: {
+                        HomeSectionHeader(
+                            title: LocalizedStringKey("Notes"),
+                            collapsed: app.listPreferences.homeNotesCollapsed,
+                            accessibilityID: "home.notesSection.toggle"
+                        ) {
+                            app.updateListPreferences { $0.homeNotesCollapsed.toggle() }
                         }
                     }
                 }
@@ -383,6 +403,34 @@ struct CountRow: View {
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tappable home-section header (iPhone): title plus collapse chevron, mirroring the Pinned header in the note list.
+/// Collapse state lives in `ListPreferences` (`ui-prefs.json`, per repository, wiped on sign-out).
+private struct HomeSectionHeader: View {
+    let title: LocalizedStringKey
+    let collapsed: Bool
+    let accessibilityID: String
+    let toggle: () -> Void
+
+    var body: some View {
+        Button {
+            withAnimation(.snappy(duration: 0.22)) {
+                toggle()
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Text(title)
+                Spacer()
+                Image(systemName: collapsed ? "chevron.forward" : "chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityID)
     }
 }
 
