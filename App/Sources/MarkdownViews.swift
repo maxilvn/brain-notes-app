@@ -288,7 +288,7 @@ struct MarkdownTextView: UIViewRepresentable {
         view.keyboardDismissMode = .interactive
         // The deep top inset is the date line's room: it floats there as the content's own first row (`timestamp`),
         // scrolling away with the note instead of pinning the text under it.
-        view.textContainerInset = UIEdgeInsets(top: 44, left: 12, bottom: 80, right: 12)
+        view.textContainerInset = UIEdgeInsets(top: 38, left: 12, bottom: 80, right: 12)
         // The note scrolls edge to edge under the bars (`NoteScreen`): insets are managed by the coordinator,
         // not by the system's automatic adjustment, which does not reach through the representable reliably.
         view.contentInsetAdjustmentBehavior = .never
@@ -317,7 +317,7 @@ struct MarkdownTextView: UIViewRepresentable {
         // of the note itself, so it scrolls away with the text like in Apple Notes and only the note's very start
         // shows it. It rides above the text but below the grids, which are added later.
         let dateButton = TimestampButton()
-        dateButton.frame = CGRect(x: view.textContainerInset.left, y: 10, width: max(100, view.bounds.width - view.textContainerInset.left - view.textContainerInset.right), height: 22)
+        dateButton.frame = CGRect(x: view.textContainerInset.left, y: 6, width: max(100, view.bounds.width - view.textContainerInset.left - view.textContainerInset.right), height: 22)
         dateButton.addTarget(context.coordinator, action: #selector(Coordinator.timestampTapped), for: .touchUpInside)
         view.addSubview(dateButton)
         context.coordinator.timestampButton = dateButton
@@ -434,7 +434,7 @@ struct MarkdownTextView: UIViewRepresentable {
         /// The rest position above the note's topmost offset: far enough that the first text line clears the
         /// edge fade entirely, no farther — hiding the date is the alpha's job (`updateTimestampVisibility`),
         /// because no single rise can both tuck the date out of the glass and keep the text out of the fade.
-        static let timestampHideRise: CGFloat = 28
+        static let timestampHideRise: CGFloat = 36
 
         @objc func timestampTapped() {
             onTimestampTap?()

@@ -50,7 +50,7 @@ struct FoldersView: View {
                 Button {
                     namingFolder = true
                 } label: {
-                    Label("New Folder", systemImage: "folder.badge.plus")
+                    Label("New Section", systemImage: "folder.badge.plus")
                 }
                 .accessibilityIdentifier("folder.new")
             }
@@ -80,7 +80,7 @@ struct FoldersView: View {
             }
             #endif
         }
-        .newFolderPrompt(isPresented: $namingFolder, parent: "")
+        .newFolderPrompt(isPresented: $namingFolder, parent: "", title: LocalizedStringKey("New Section"))
         .noteContextSheets(movingNotePath: $movingNotePath, sharingPayload: $sharingPayload)
         .environment(\.bnRequestMoveNote, { path in movingNotePath = path })
         .environment(\.bnRequestShareNote, { payload in sharingPayload = payload })
@@ -222,19 +222,13 @@ struct FoldersView: View {
                 .accessibilityIdentifier("home.inbox")
                 .brainFolderDropTarget(destinationFolder: PathPolicy.inboxFolder, allowsFolderDrop: false)
             }
-            if !app.folders.isEmpty {
+            // Every top-level folder is a section of its own — one card each, the way accounts group
+            // folders in Apple Notes. The folder leads its card as a full row: tap opens, long-press
+            // manages, swipe deletes. (A real section header would look quieter, but iOS wires neither
+            // context menus nor swipes into header views — only rows carry the folder's whole life.)
+            ForEach(app.folders) { node in
                 Section {
-                    if !app.listPreferences.homeFoldersCollapsed {
-                        ForEach(app.folders) { FolderRow(node: $0) }
-                    }
-                } header: {
-                    HomeSectionHeader(
-                        title: LocalizedStringKey("Folders"),
-                        collapsed: app.listPreferences.homeFoldersCollapsed,
-                        accessibilityID: "home.foldersSection.toggle"
-                    ) {
-                        app.updateListPreferences { $0.homeFoldersCollapsed.toggle() }
-                    }
+                    FolderRow(node: node)
                 }
             }
             if !app.trashedNotes.isEmpty {
@@ -350,34 +344,6 @@ struct CountRow: View {
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Tappable home-section header (iPhone): title plus collapse chevron, mirroring the Pinned header in the note list.
-/// Collapse state lives in `ListPreferences` (`ui-prefs.json`, per repository, wiped on sign-out).
-private struct HomeSectionHeader: View {
-    let title: LocalizedStringKey
-    let collapsed: Bool
-    let accessibilityID: String
-    let toggle: () -> Void
-
-    var body: some View {
-        Button {
-            withAnimation(.snappy(duration: 0.22)) {
-                toggle()
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Text(title)
-                Spacer()
-                Image(systemName: collapsed ? "chevron.forward" : "chevron.down")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(accessibilityID)
     }
 }
 
@@ -628,6 +594,7 @@ struct FolderRow: View {
     var depth: Int = 0
     @State private var confirmDelete = false
     @State private var namingSubfolder = false
+    @State private var namingSection = false
     @State private var renamingFolder = false
     @State private var renameInput = ""
     @State private var folderProblem: String?
@@ -655,6 +622,7 @@ struct FolderRow: View {
             #endif
         }
         .newFolderPrompt(isPresented: $namingSubfolder, parent: node.path)
+        .newFolderPrompt(isPresented: $namingSection, parent: "", title: LocalizedStringKey("New Section"))
         .alert("Rename Folder", isPresented: $renamingFolder) {
             TextField("Folder Name", text: $renameInput)
             Button("Rename") {
@@ -766,6 +734,12 @@ struct FolderRow: View {
             namingSubfolder = true
         } label: {
             Label("New Subfolder…", systemImage: "folder.badge.plus")
+        }
+
+        Button {
+            namingSection = true
+        } label: {
+            Label("New Section…", systemImage: "tray.full")
         }
 
         Divider()
@@ -923,17 +897,19 @@ struct SyncStatusButton: View {
 }
 
 /// New Folder: asks for a name, makes the folder, and opens it so the first note is one tap away.
+/// At the top level the folder is a home section of its own, so the prompt can say that instead.
 private struct NewFolderPrompt: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(Router.self) private var router
     @Binding var isPresented: Bool
     let parent: String
+    var title: LocalizedStringKey = "New Folder"
     @State private var name = ""
     @State private var problem: String?
 
     func body(content: Content) -> some View {
         content
-            .alert("New Folder", isPresented: $isPresented) {
+            .alert(title, isPresented: $isPresented) {
                 TextField("Name", text: $name)
                     .accessibilityIdentifier("folder.new.name")
                 Button("Create", action: create)
@@ -968,7 +944,7 @@ private struct NewFolderPrompt: ViewModifier {
 }
 
 extension View {
-    func newFolderPrompt(isPresented: Binding<Bool>, parent: String) -> some View {
-        modifier(NewFolderPrompt(isPresented: isPresented, parent: parent))
+    func newFolderPrompt(isPresented: Binding<Bool>, parent: String, title: LocalizedStringKey = "New Folder") -> some View {
+        modifier(NewFolderPrompt(isPresented: isPresented, parent: parent, title: title))
     }
 }
