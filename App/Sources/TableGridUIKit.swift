@@ -615,6 +615,12 @@ final class EditorContainerView: UIView {
         addSubview(textView)
     }
 
+    /// Bars rotating in or out, or the window moving: the note's manual insets follow the new chrome.
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        textView.coordinator?.applyVerticalInsets(in: textView)
+    }
+
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("made in code") }
 

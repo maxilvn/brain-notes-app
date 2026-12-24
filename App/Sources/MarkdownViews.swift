@@ -262,6 +262,9 @@ struct MarkdownTextView: UIViewRepresentable {
         view.smartInsertDeleteType = .no
         view.keyboardDismissMode = .interactive
         view.textContainerInset = UIEdgeInsets(top: 8, left: 12, bottom: 80, right: 12)
+        // The note scrolls edge to edge under the bars (`NoteScreen`): insets are managed by the coordinator,
+        // not by the system's automatic adjustment, which does not reach through the representable reliably.
+        view.contentInsetAdjustmentBehavior = .never
         view.alwaysBounceVertical = true
         view.backgroundColor = BrainChrome.iosEditorCanvasUI
         view.dataDetectorTypes = []
@@ -356,6 +359,21 @@ struct MarkdownTextView: UIViewRepresentable {
             if let resignActiveObserver { NotificationCenter.default.removeObserver(resignActiveObserver) }
         }
 
+        /// How much of the text view's bottom the keyboard covers right now, in the view's coordinates.
+        private var keyboardCover: CGFloat = 0
+
+        /// The note runs edge to edge under the bars and the keyboard, for their glass to show it through (`NoteScreen`).
+        /// The content insets are managed here, deterministically (`contentInsetAdjustmentBehavior` is `.never`): the top
+        /// clears the navigation bar, the bottom clears the bottom bar or — when it is taller — the keyboard.
+        func applyVerticalInsets(in view: UITextView) {
+            let safe = view.safeAreaInsets
+            let bottom = max(safe.bottom, keyboardCover)
+            if view.contentInset.top != safe.top { view.contentInset.top = safe.top }
+            if view.contentInset.bottom != bottom { view.contentInset.bottom = bottom }
+            if view.verticalScrollIndicatorInsets.top != safe.top { view.verticalScrollIndicatorInsets.top = safe.top }
+            if view.verticalScrollIndicatorInsets.bottom != bottom { view.verticalScrollIndicatorInsets.bottom = bottom }
+        }
+
         /// The note runs on under the keyboard and its bar, for their glass to show it through (`NoteScreen`). This is the
         /// room it makes for them, so that the caret and the note's last line can still come clear. The frame is in the
         /// screen's coordinates, as the notification gives it.
@@ -364,9 +382,8 @@ struct MarkdownTextView: UIViewRepresentable {
             let keyboard = view.convert(frame, from: screen.coordinateSpace)
             // A keyboard that floats, on an iPad, doesn't reach the bottom: the note goes on around it.
             let covered = keyboard.maxY < view.bounds.maxY ? 0 : max(0, view.bounds.maxY - keyboard.minY)
-            let inset = max(0, covered - view.safeAreaInsets.bottom)
-            view.contentInset.bottom = inset
-            view.verticalScrollIndicatorInsets.bottom = inset
+            keyboardCover = covered
+            applyVerticalInsets(in: view)
             guard covered > 0 else { return }
             if tables?.hasFocus == true {
                 tables?.revealFocus()
