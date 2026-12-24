@@ -453,7 +453,7 @@ import Testing
         #expect(swirl.contains("guard session === s else { return }"))
     }
 
-    /// All that defaults ever hold: three yes/no onboarding flags and the numeric device-local editor zoom scale, under
+    /// All that defaults ever hold: yes/no onboarding and display flags plus the numeric device-local editor zoom scale, under
     /// keys fixed in one place (never note content, paths, repo names, or credentials).
     @Test func defaultsHoldOnlyTheOnboardingFlags() throws {
         let all = try sources()
@@ -463,6 +463,7 @@ import Testing
         #expect(model.contains("static let installedKey = \"bn.installed\""))
         #expect(model.contains("static let editorZoomKey = \"bn.editorZoomScale\""))
         #expect(model.contains("static let appearanceKey = \"bn.appearance\""))
+        #expect(model.contains("static let showHiddenNotesKey = \"bn.showHiddenNotes\""))
         let writes = model.split(separator: "\n").filter { $0.contains("defaults.set(") }
             .map { $0.trimmingCharacters(in: .whitespaces) }
         #expect(Set(writes) == [
@@ -471,6 +472,7 @@ import Testing
             "defaults.set(true, forKey: Self.installedKey)",
             "defaults.set(Double(next), forKey: Self.editorZoomKey)",
             "defaults.set(next.rawValue, forKey: Self.appearanceKey)",
+            "defaults.set(next, forKey: Self.showHiddenNotesKey)",
         ])
         for (path, text) in all where path.contains("/App/Sources/") {
             for line in text.split(separator: "\n") where line.contains("@AppStorage(") {
