@@ -282,6 +282,28 @@ final class EditorSpikeTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: svg.path), "the old bracket mark is not still in the asset")
     }
 
+    /// macOS 26 masks app icons itself. The Mac slots use the same square notepad artwork as iOS:
+    /// pre-rounding the bitmap would fight the system's Liquid Glass edge treatment.
+    func testTheMacIconUsesTheSameSquareNotepadArtwork() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let iconset = app.appendingPathComponent("Assets.xcassets/AppIcon.appiconset")
+        let catalog = try String(contentsOf: iconset.appendingPathComponent("Contents.json"), encoding: .utf8)
+        for name in [
+            "icon-mac-16.png", "icon-mac-16@2x.png",
+            "icon-mac-32.png", "icon-mac-32@2x.png",
+            "icon-mac-128.png", "icon-mac-128@2x.png",
+            "icon-mac-256.png", "icon-mac-256@2x.png",
+            "icon-mac-512.png", "icon-mac-512@2x.png"
+        ] {
+            XCTAssertTrue(catalog.contains("\"filename\" : \"\(name)\""), "missing \(name)")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: iconset.appendingPathComponent(name).path), "missing \(name)")
+        }
+        XCTAssertFalse(catalog.contains("\"filename\" : \"icon-mac.png\""), "the single hand-rounded Mac bitmap is gone")
+        let iosMaster = try Data(contentsOf: iconset.appendingPathComponent("icon-light.png"))
+        let macMaster = try Data(contentsOf: iconset.appendingPathComponent("icon-mac-512@2x.png"))
+        XCTAssertEqual(macMaster, iosMaster, "Mac and iOS start from the same square notepad master")
+    }
+
     /// Mac dark mode is the Notes charcoal, with the sidebar, list, and editor apart. Light mode stays light.
     /// iPhone lists stay true black, and the search-field fix stays: no global scroll-view black proxy.
     func testMacSurfacesFollowNotesAndThePhoneStaysTrueBlack() throws {
@@ -343,7 +365,10 @@ final class EditorSpikeTests: XCTestCase {
         XCTAssertTrue(screen.contains("accessibilityIdentifier(\"note.done\")"))
         XCTAssertTrue(screen.contains(".ignoresSafeArea(.keyboard, edges: .bottom)"), "the iPhone note still runs under its bar")
         let folders = try String(contentsOf: sources.appendingPathComponent("FoldersView.swift"), encoding: .utf8)
-        XCTAssertTrue(folders.contains("app.rootNotes.filter(\\.isPinned)"), "left sidebar only shows root-level pins")
+        XCTAssertFalse(folders.contains("route: .allNotes"), "home has no All Notes row on either platform")
+        XCTAssertFalse(folders.contains("route: .rootNotes"), "home has no loose-root Notes row on either platform")
+        let folderToggleOccurrences = folders.components(separatedBy: "home.foldersSection.toggle").count - 1
+        XCTAssertGreaterThanOrEqual(folderToggleOccurrences, 2, "the Folders section collapses on both platforms")
         XCTAssertFalse(folders.contains("app.pinnedNotes"), "folder pins stay scoped inside their folder list")
         let editor = try String(contentsOf: sources.appendingPathComponent("MarkdownViews.swift"), encoding: .utf8)
         XCTAssertTrue(editor.contains("view.inputAccessoryView = EditorKeyboardBar("), "the iPhone bar is unchanged")

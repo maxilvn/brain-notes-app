@@ -175,7 +175,7 @@ extension View {
     }
 }
 
-/// Home: Needs attention, All Notes, Inbox, Folders, Notes.
+/// Home: Needs attention, Inbox, then collapsible Folders — the same sections on iPhone and Mac.
 struct FoldersView: View {
     @Environment(AppModel.self) private var app
     @Environment(Router.self) private var router
@@ -310,18 +310,6 @@ struct FoldersView: View {
                     .padding(.bottom, 6)
                 }
 
-                MacSidebarSectionHeader(title: "Notes")
-
-                MacSidebarSmartRow(
-                    route: .allNotes,
-                    rowID: "smart:allNotes",
-                    title: String(localized: "All Notes"),
-                    systemImage: "folder",
-                    count: app.noteCount,
-                    accessibilityID: "home.allNotes",
-                    onNewFolder: { folderDialogs.presentCreateSection() }
-                )
-
                 MacSidebarSmartRow(
                     route: .inbox,
                     rowID: "smart:inbox",
@@ -333,22 +321,19 @@ struct FoldersView: View {
                 )
                 .brainFolderDropTarget(destinationFolder: PathPolicy.inboxFolder, allowsFolderDrop: false)
 
-                MacSidebarSmartRow(
-                    route: .rootNotes,
-                    rowID: "smart:rootNotes",
-                    title: String(localized: "Notes"),
-                    systemImage: "note.text",
-                    count: app.rootNotes.count,
-                    accessibilityID: "home.rootNotes",
-                    onNewFolder: { folderDialogs.presentCreateSection() }
-                )
-                .brainFolderDropTarget(destinationFolder: "", allowsFolderDrop: true)
-
                 if !app.folders.isEmpty {
-                    MacSidebarSectionHeader(title: "Folders")
-                        .padding(.top, 10)
-                    ForEach(app.folders) { node in
-                        FolderRow(node: node, depth: 0)
+                    MacSidebarSectionHeader(
+                        title: LocalizedStringKey("Folders"),
+                        collapsed: app.listPreferences.homeFoldersCollapsed,
+                        accessibilityID: "home.foldersSection.toggle"
+                    ) {
+                        app.updateListPreferences { $0.homeFoldersCollapsed.toggle() }
+                    }
+                    .padding(.top, 10)
+                    if !app.listPreferences.homeFoldersCollapsed {
+                        ForEach(app.folders) { node in
+                            FolderRow(node: node, depth: 0)
+                        }
                     }
                 }
 
@@ -578,15 +563,33 @@ private struct HomeSectionHeader: View {
 private struct MacSidebarSectionHeader: View {
     @Environment(\.colorScheme) private var scheme
     let title: LocalizedStringKey
+    let collapsed: Bool
+    let accessibilityID: String
+    let toggle: () -> Void
 
     var body: some View {
-        Text(title)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(scheme == .dark ? Color.white.opacity(0.45) : Color.secondary)
+        Button {
+            withAnimation(.snappy(duration: 0.22)) {
+                toggle()
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Text(title)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(scheme == .dark ? Color.white.opacity(0.45) : Color.secondary)
+                Spacer(minLength: 4)
+                Image(systemName: collapsed ? "chevron.forward" : "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(scheme == .dark ? Color.white.opacity(0.42) : Color.secondary)
+            }
             .padding(.horizontal, 10)
             .padding(.top, 6)
             .padding(.bottom, 3)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(accessibilityID)
     }
 }
 

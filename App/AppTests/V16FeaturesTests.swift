@@ -188,6 +188,12 @@ final class V16FeaturesTests: XCTestCase {
         XCTAssertEqual(router.path, [.folder("projects"), .note("projects/plan.md")])
     }
 
+    func testRouterFallsBackToInboxWhenStackHomeWidens() {
+        let router = Router(usesStack: true)
+        router.setUsesStack(false)
+        XCTAssertEqual(router.content, .inbox)
+    }
+
     // MARK: 6. Regression: Reading `isPinned` During View Rendering Never Mutates `@Observable` State
 
     func testIsPinnedDoesNotTriggerSelfInvalidatingObservationLoop() async throws {

@@ -4587,7 +4587,7 @@ final class Router {
                     nextDetail = route
                 }
             }
-            content = nextContent ?? content ?? .allNotes
+            content = nextContent ?? content ?? .inbox
             detail = nextDetail
             path = []
             usesStack = false

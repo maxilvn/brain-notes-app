@@ -2,8 +2,8 @@
 // Running it would put the old B4 icon back. The in-app BrainMark is the same notepad page
 // (Assets.xcassets/BrainMark.imageset/notepad.png), shown in its own colors, not as a template.
 // Renders the app icon's PNGs from the B4 logo SVGs, 1024 by 1024.
-// iOS: square corners and no alpha, because the system rounds the corners itself and the App Store refuses an alpha channel.
-// Mac: the rounded icon as drawn, because macOS does not round a square, it shows the sharp corners on a grey plate.
+// iOS and macOS 26: square corners and no alpha, because the system masks the icon and pre-rounded
+// edges interfere with its Liquid Glass treatment. The checked-in Mac slots are scaled copies of the same master.
 // Usage: swift App/Tools/make-icon.swift <folder with B4-cut-out-link-*.svg> App/Assets.xcassets/AppIcon.appiconset
 import AppKit
 
