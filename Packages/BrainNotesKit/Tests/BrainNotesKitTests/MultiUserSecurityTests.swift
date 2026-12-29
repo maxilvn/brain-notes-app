@@ -697,7 +697,7 @@ import Testing
         #expect(def.clientId == "Iv1.abc")
         #expect(def.appSlug == "brain-notes-app")
         #expect(try def.installAppURL().absoluteString == "https://github.com/apps/brain-notes-app/installations/new")
-        #expect(AppConfig.createBrainURL.absoluteString == "https://github.com/new?name=brain&visibility=private&description=My%20Brain%20Notes")
+        #expect(AppConfig.createBrainURL.absoluteString == "https://github.com/new?name=brain&visibility=private&description=My%20Inkwell%20Notes")
 
         for badSlug in ["Brain-Notes", "../evil", "a/b", "slug with space", "slug?x=1", String(repeating: "a", count: 101)] {
             let cfg = AppConfig(clientId: "Iv1.abc", appSlug: badSlug)

@@ -43,6 +43,7 @@ targets:
         BNGitHubAppSlug: "$(BN_GITHUB_APP_SLUG)"
         UIAppFonts:
           - LibreCaslonText-Regular.ttf
+        ATSApplicationFontsPath: "."
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
             CFBundleURLName: com.itamargendelman.brainnotes.setup

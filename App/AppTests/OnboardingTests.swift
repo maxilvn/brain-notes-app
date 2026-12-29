@@ -920,7 +920,7 @@ final class OnboardingTests: XCTestCase {
 
         await app.selectRepository(try XCTUnwrap(list.publicRepositories.first))
         XCTAssertEqual(app.phase, .needsRepoSelection)
-        XCTAssertEqual(app.discoveryState, .failed(RepoTarget.publicRepoMessage))
+        XCTAssertEqual(app.discoveryState, .failed(RepoTarget.localizedPublicRepoMessage))
 
         await app.selectRepository(try XCTUnwrap(list.privateRepositories.last))
         XCTAssertEqual(app.phase, .ready)
@@ -1022,7 +1022,7 @@ final class OnboardingTests: XCTestCase {
         ])
         let publicApp = try await launch()
         await waitUntil("public repo refused at launch") { publicApp.repoIssue == .publicRepo(slug: "alice/private-notes") }
-        XCTAssertEqual(publicApp.repoIssue?.message, RepoTarget.publicRepoMessage)
+        XCTAssertEqual(publicApp.repoIssue?.message, RepoTarget.localizedPublicRepoMessage)
     }
 
     // MARK: security pass 3 (BN-01..BN-12 app rules)
@@ -1465,7 +1465,7 @@ final class OnboardingTests: XCTestCase {
         await waitUntil("truncated repo issue shown instead of notListed") {
             launchApp.repoIssue == .truncated(slug: "alice/private-notes")
         }
-        XCTAssertEqual(launchApp.repoIssue?.message, DiscoveryResult.truncatedMessage)
+        XCTAssertEqual(launchApp.repoIssue?.message, DiscoveryResult.localizedTruncatedMessage)
         XCTAssertEqual(launchApp.repoIssue?.allowsRetry, true)
     }
 

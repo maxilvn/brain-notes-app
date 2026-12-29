@@ -31,13 +31,13 @@ extension HighlightColor {
 
 extension RepoTarget {
     nonisolated static var localizedPublicRepoMessage: String {
-        String(localized: "This notes repository is public, so anyone on the internet can read it. Brain Notes only opens private ones. Make it private on GitHub, then try again.")
+        String(localized: "This notes repository is public, so anyone on the internet can read it. Inkwell only opens private ones. Make it private on GitHub, then try again.")
     }
 }
 
 extension DiscoveryResult {
     nonisolated static var localizedTruncatedMessage: String {
-        String(localized: "GitHub returned too many repositories to list them all. On GitHub, configure Brain Notes with Only select repositories and choose your notes repository.")
+        String(localized: "GitHub returned too many repositories to list them all. On GitHub, configure Inkwell with Only select repositories and choose your notes repository.")
     }
 }
 

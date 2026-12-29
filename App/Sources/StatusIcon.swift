@@ -156,64 +156,39 @@ private struct SyncMark: View {
 
     private var strokes: [Path] {
         // Stable grain avoids flickering when sync updates trigger a redraw.
-        func line(_ points: (Double, Double)...) -> Path {
-            var path = Path()
-            let origin = points[0]
-            path.move(to: CGPoint(x: origin.0, y: origin.1))
-            for (a, b) in zip(points, points.dropFirst()) {
-                let count = max(1, Int(hypot(b.0 - a.0, b.1 - a.1) * 2))
-                for i in 1...count {
-                    let t = Double(i) / Double(count)
-                    let x = a.0 + (b.0 - a.0) * t
-                    let y = a.1 + (b.1 - a.1) * t
-                    path.addLine(to: CGPoint(x: x + 0.15 * sin(y * 4.7), y: y + 0.16 * cos(x * 5.3)))
-                }
-            }
-            return path
-        }
-        func loop(_ x: Double, _ y: Double, _ radius: Double, sweep: Double = 6.46) -> Path {
-            var path = Path()
-            for i in 0...64 {
-                let angle = -2.35 + sweep * Double(i) / 64
-                let r = radius * (1 + 0.035 * sin(3 * angle) + 0.017 * cos(13 * angle))
-                let p = CGPoint(x: x + r * cos(angle), y: y + r * sin(angle))
-                if i == 0 { path.move(to: p) } else { path.addLine(to: p) }
-            }
-            return path
-        }
-        let ring = loop(16, 16, 12)
-        let slash = line((5, 5), (15, 16), (27, 27))
-        let alert = [line((16.5, 10), (16, 17.5)), line((15.7, 22), (16.1, 22))]
-        let lock = [line((8, 14), (24, 13), (25, 26), (7, 27), (8, 14)),
-                    line((11, 13), (11, 9), (13, 5), (17, 4), (21, 7), (21, 13))]
+        let ring = PencilStrokes.loop(16, 16, 12)
+        let slash = PencilStrokes.line((5, 5), (15, 16), (27, 27))
+        let alert = [PencilStrokes.line((16.5, 10), (16, 17.5)), PencilStrokes.line((15.7, 22), (16.1, 22))]
+        let lock = [PencilStrokes.line((8, 14), (24, 13), (25, 26), (7, 27), (8, 14)),
+                    PencilStrokes.line((11, 13), (11, 9), (13, 5), (17, 4), (21, 7), (21, 13))]
         switch badge.symbol {
         case "checkmark.circle":
-            return [line((5, 16), (9, 20), (12, 24), (18, 16), (23, 10), (28, 6)),
-                    line((12, 23), (17, 17), (25, 8))]
+            return [PencilStrokes.line((5, 16), (9, 20), (12, 24), (18, 16), (23, 10), (28, 6)),
+                    PencilStrokes.line((12, 23), (17, 17), (25, 8))]
         case "arrow.up.circle":
-            return [ring, line((16, 23), (15.7, 10)), line((10, 15), (16, 9), (22, 15))]
+            return [ring, PencilStrokes.line((16, 23), (15.7, 10)), PencilStrokes.line((10, 15), (16, 9), (22, 15))]
         case "pause.circle":
-            return [ring, line((13, 11), (12.7, 21)), line((19, 11), (19.2, 21))]
+            return [ring, PencilStrokes.line((13, 11), (12.7, 21)), PencilStrokes.line((19, 11), (19.2, 21))]
         case "wifi.slash":
-            return [slash, line((3, 12), (7, 9)), line((13, 7), (19, 7), (24, 9), (29, 12)),
-                    line((7, 17), (11, 14)), line((19, 13), (24, 16)), line((12, 21), (16, 19)),
-                    line((16, 25), (16.3, 25))]
+            return [slash, PencilStrokes.line((3, 12), (7, 9)), PencilStrokes.line((13, 7), (19, 7), (24, 9), (29, 12)),
+                    PencilStrokes.line((7, 17), (11, 14)), PencilStrokes.line((19, 13), (24, 16)), PencilStrokes.line((12, 21), (16, 19)),
+                    PencilStrokes.line((16, 25), (16.3, 25))]
         case "clock.arrow.circlepath":
-            return [loop(16, 16, 11, sweep: 5.55), line((7, 3), (7, 10), (13, 9)),
-                    line((16, 10), (16, 16), (20, 19))]
+            return [PencilStrokes.loop(16, 16, 11, sweep: 5.55), PencilStrokes.line((7, 3), (7, 10), (13, 9)),
+                    PencilStrokes.line((16, 10), (16, 16), (20, 19))]
         case "lock.slash": return lock + [slash]
         case "lock.trianglebadge.exclamationmark":
-            return lock + [line((16, 16), (16, 20)), line((16, 23), (16.2, 23))]
+            return lock + [PencilStrokes.line((16, 16), (16, 20)), PencilStrokes.line((16, 23), (16.2, 23))]
         case "person.crop.circle.badge.exclamationmark", "person.crop.circle.badge.xmark":
-            let profile = [loop(13, 10, 5), line((4, 25), (6, 20), (11, 18), (16, 18), (19, 20))]
+            let profile = [PencilStrokes.loop(13, 10, 5), PencilStrokes.line((4, 25), (6, 20), (11, 18), (16, 18), (19, 20))]
             if badge.symbol.hasSuffix("xmark") {
-                return profile + [line((22, 17), (29, 24)), line((29, 17), (22, 24))]
+                return profile + [PencilStrokes.line((22, 17), (29, 24)), PencilStrokes.line((29, 17), (22, 24))]
             }
-            return profile + [line((25, 12), (25, 20)), line((25, 25), (25.3, 25))]
+            return profile + [PencilStrokes.line((25, 12), (25, 20)), PencilStrokes.line((25, 25), (25.3, 25))]
         case "exclamationmark.triangle.fill":
-            return [line((3, 26), (16, 4), (29, 26), (3, 26))] + alert
+            return [PencilStrokes.line((3, 26), (16, 4), (29, 26), (3, 26))] + alert
         case "circle.dashed":
-            return [loop(16, 16, 11, sweep: 4.95)]
+            return [PencilStrokes.loop(16, 16, 11, sweep: 4.95)]
         default: return [ring] + alert
         }
     }
@@ -240,50 +215,6 @@ private struct PencilReveal: View {
                     complete = true
                 }
             }
-    }
-}
-
-nonisolated private struct PencilDrawing: View, Animatable {
-    let strokes: [Path]
-    let ink: Color
-    var progress: CGFloat
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    var body: some View {
-        Canvas { context, size in
-            context.scaleBy(x: size.width / 32, y: size.height / 32)
-            // Budget by distance, with a short minimum for dots and pen lifts.
-            let lengths = strokes.map { path -> CGFloat in
-                var previous = CGPoint.zero
-                var length: CGFloat = 0
-                path.forEach { element in
-                    switch element {
-                    case let .move(to: p): previous = p
-                    case let .line(to: p):
-                        length += hypot(p.x - previous.x, p.y - previous.y)
-                        previous = p
-                    default: break
-                    }
-                }
-                return max(5, length)
-            }
-            var remaining = lengths.reduce(0, +) * progress
-            for (path, length) in zip(strokes, lengths) {
-                guard remaining > 0 else { break }
-                let stroke = remaining >= length ? path : path.trimmedPath(from: 0, to: remaining / length)
-                context.stroke(stroke, with: .color(ink.opacity(0.86)),
-                               style: StrokeStyle(lineWidth: 2.45, lineCap: .round, lineJoin: .round))
-                var echo = context
-                echo.translateBy(x: 0.6, y: -0.5)
-                echo.rotate(by: .degrees(1.7))
-                echo.stroke(stroke, with: .color(ink.opacity(0.38)),
-                            style: StrokeStyle(lineWidth: 1.65, lineCap: .round, lineJoin: .round))
-                remaining -= length
-            }
-        }
     }
 }
 

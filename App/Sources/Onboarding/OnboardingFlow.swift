@@ -139,36 +139,37 @@ struct OnboardingFlow: View {
 
 // MARK: - First screen
 
-/// Welcome and Connect as one screen: the mark, a short list of what the app does, how connecting works,
+/// Welcome and Connect as one screen: the mark and wordmark, one line about what the app is,
 /// then Connect GitHub and the sample notes.
 private struct StartView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var colorScheme
     let id: String
     let onSignIn: () -> Void
     let onSample: () -> Void
 
     var body: some View {
         OnboardingPage(id: id) {
-            VStack(spacing: 22) {
-                VStack(spacing: 12) {
-                    BrainMark(side: 76, animated: true)
-                    Text("Welcome to Brain Notes")
-                        .font(.system(.title, design: .serif, weight: .medium))
-                        .multilineTextAlignment(.center)
+            VStack(spacing: 26) {
+                VStack(spacing: 18) {
+                    BrainMark(side: 84, animated: true)
+                    VStack(spacing: 8) {
+                        Text(verbatim: "Inkwell")
+                            .font(InkwellTypography.wordmark(size: 44))
+                            .accessibilityIdentifier("onboarding.title")
+                        Text("Private Markdown notes, synced with GitHub.")
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    FeatureRow(symbol: "doc.text", title: "Plain Markdown, synced with your notes on GitHub")
-                    FeatureRow(symbol: "arrow.triangle.2.circlepath", title: "Works offline, syncs when you’re back")
-                    FeatureRow(symbol: "character.bubble", title: "Hebrew and English, side by side")
-                }
-                VStack(spacing: 6) {
-                    Text("Notes travel straight from this device to GitHub. There is no Brain Notes server.")
-                    Text("Brain Notes connects with a one-time code. No password is stored on this device.")
-                    Text("Your sign-in stays in this device’s Keychain and only reaches the private notes you choose.")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+                .padding(.top, 24)
+
+                Text("No Inkwell server. Your sign-in stays on this device.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
         } bottom: {
             VStack(spacing: 12) {
@@ -185,15 +186,23 @@ private struct StartView: View {
                     .accessibilityIdentifier("onboarding.wipeForNewAccount")
                 }
                 if !app.isDeviceOnline || app.snapshot.state == .offline {
-                    Label("You’re offline. Try Sample Notes now and connect later.", systemImage: "wifi.slash")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.bottom, 2)
-                        .accessibilityIdentifier("onboarding.offline")
+                    Label {
+                        Text("You’re offline. Try Sample Notes now and connect later.")
+                    } icon: {
+                        InkwellGlyph(.offline, side: 14, ink: .secondary)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, 2)
+                    .accessibilityIdentifier("onboarding.offline")
                 }
                 Button(action: onSignIn) {
-                    Label("Connect GitHub", systemImage: "person.badge.key.fill")
+                    Label {
+                        Text("Connect GitHub")
+                    } icon: {
+                        InkwellGlyph(.key, side: 16, ink: colorScheme == .dark ? .black : .white)
+                    }
                 }
                 .buttonStyle(.onboarding(.ink))
                 .keyboardShortcut(.defaultAction)
@@ -203,27 +212,6 @@ private struct StartView: View {
                     .accessibilityIdentifier("onboarding.sample")
             }
         }
-    }
-}
-
-
-private struct FeatureRow: View {
-    let symbol: String
-    let title: LocalizedStringKey
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.tint)
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.body)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
@@ -340,8 +328,7 @@ struct ChooseNotesView: View {
             macSheetShell(showsRefresh: false) {
                 VStack(spacing: 14) {
                     Spacer(minLength: 32)
-                    ProgressView()
-                        .controlSize(.regular)
+                    BrainMark(side: 34, animated: true, ink: .secondary, cycle: 9)
                     Text("Checking your repositories on GitHub…")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -355,8 +342,7 @@ struct ChooseNotesView: View {
                 VStack(spacing: 18) {
                     signedInBanner
                         .padding(.top, 24)
-                    ProgressView()
-                        .controlSize(.regular)
+                    BrainMark(side: 34, animated: true, ink: .secondary, cycle: 9)
                         .padding(.top, 40)
                     Text("Checking your notes on GitHub…")
                         .font(.subheadline)
@@ -373,12 +359,9 @@ struct ChooseNotesView: View {
             macSheetShell(showsRefresh: false) {
                 VStack(spacing: 16) {
                     Spacer(minLength: 16)
-                    Image(systemName: "exclamationmark.circle")
-                        .font(.system(size: 40))
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
+                    InkwellGlyph(.warning, side: 42, ink: .primary, animated: true)
                     Text("Couldn’t Load Repositories")
-                        .font(.headline)
+                        .font(InkwellTypography.wordmark(size: 24))
                     Text(message)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -409,13 +392,10 @@ struct ChooseNotesView: View {
                 VStack(spacing: 16) {
                     signedInBanner
                         .padding(.top, 12)
-                    Image(systemName: "exclamationmark.circle")
-                        .font(.system(size: 48))
-                        .foregroundStyle(.tint)
+                    InkwellGlyph(.warning, side: 48, ink: .primary, animated: true)
                         .padding(.top, 32)
-                        .accessibilityHidden(true)
                     Text("Choose your notes")
-                        .font(.title.bold())
+                        .font(InkwellTypography.wordmark(size: 30))
                         .multilineTextAlignment(.center)
                     Text(message)
                         .foregroundStyle(.secondary)
@@ -456,12 +436,9 @@ struct ChooseNotesView: View {
         macSheetShell(showsRefresh: true) {
             VStack(spacing: 16) {
                 Spacer(minLength: 14)
-                Image(systemName: "folder.badge.questionmark")
-                    .font(.system(size: 40))
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
-                Text("No Repositories Selected Yet")
-                    .font(.headline)
+                InkwellGlyph(.folder, side: 44, ink: .primary, animated: true)
+                Text("Choose your notes")
+                    .font(InkwellTypography.wordmark(size: 26))
                     .accessibilityIdentifier("onboarding.access.title")
                 Text("On GitHub, choose ‘Only select repositories’ and pick the private repository for your notes.")
                     .font(.subheadline)
@@ -507,10 +484,11 @@ struct ChooseNotesView: View {
         OnboardingPage(id: "onboarding.choose") {
             VStack(spacing: 14) {
                 signedInBanner
+                InkwellGlyph(.folder, side: 44, ink: .primary, animated: true)
+                    .padding(.top, 18)
                 Text("Choose your notes")
-                    .font(.title.bold())
+                    .font(InkwellTypography.wordmark(size: 30))
                     .multilineTextAlignment(.center)
-                    .padding(.top, 24)
                     .accessibilityIdentifier("onboarding.access.title")
                 Text("On GitHub, choose ‘Only select repositories’ and pick your notes.")
                     .foregroundStyle(.secondary)
@@ -535,7 +513,7 @@ struct ChooseNotesView: View {
             VStack(spacing: 12) {
                 if app.isPollingInstallations {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
+                        BrainMark(side: 16, animated: true, ink: .secondary, cycle: 9)
                         Text("Waiting for GitHub…")
                     }
                     .font(.footnote)
@@ -641,7 +619,7 @@ struct ChooseNotesView: View {
                     ChooseNotesCard {
                         ChooseNotesActionRow(
                             title: "Manage repositories on GitHub",
-                            systemImage: "slider.horizontal.3",
+                            glyph: .external,
                             trailingSymbol: "arrow.up.forward"
                         ) {
                             app.openGitHubAppInstall()
@@ -652,7 +630,7 @@ struct ChooseNotesView: View {
 
                         ChooseNotesActionRow(
                             title: "Create a new private brain",
-                            systemImage: "plus.circle",
+                            glyph: .plus,
                             trailingSymbol: "arrow.up.forward"
                         ) {
                             app.openCreateBrain()
@@ -661,11 +639,15 @@ struct ChooseNotesView: View {
                     }
 
                     if app.awaitingInstallAfterCreate {
-                        Label("Made your new notes? Open Manage repositories on GitHub to select them.", systemImage: "checkmark.circle")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 4)
-                            .accessibilityIdentifier("onboarding.createHint")
+                        Label {
+                            Text("Made your new notes? Open Manage repositories on GitHub to select them.")
+                        } icon: {
+                            InkwellGlyph(.check, side: 15, ink: .secondary)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                        .accessibilityIdentifier("onboarding.createHint")
                     }
                 }
             }
@@ -677,21 +659,11 @@ struct ChooseNotesView: View {
     private func macSheetShell<Body: View>(showsRefresh: Bool, @ViewBuilder body: () -> Body) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Image("BrainMark")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .frame(width: 34, height: 34)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.14), lineWidth: 1)
-                    }
-                    .accessibilityHidden(true)
+                BrainMark(side: 34)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Choose Notes")
-                        .font(.title3.weight(.semibold))
+                        .font(InkwellTypography.wordmark(size: 22))
                     if let user = app.signedInUser ?? fallbackSignedInUser {
                         Text("Signed in as @\(user.login)")
                             .font(.caption)
@@ -706,9 +678,7 @@ struct ChooseNotesView: View {
                     Button {
                         Task { await app.refreshDiscovery(autoSelectSinglePrivate: false) }
                     } label: {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.secondary)
+                        InkwellGlyph(.sync, side: 17, ink: .secondary)
                             .frame(width: 28, height: 28)
                             .background(
                                 Circle()
@@ -741,7 +711,7 @@ struct ChooseNotesView: View {
             HStack(spacing: 10) {
                 if app.isPollingInstallations || app.isSelectingRepository {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
+                        BrainMark(side: 16, animated: true, ink: .secondary, cycle: 9)
                         Text(app.isSelectingRepository ? LocalizedStringKey("Connecting notes…") : LocalizedStringKey("Waiting for GitHub…"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -776,17 +746,7 @@ struct ChooseNotesView: View {
         if let user = app.signedInUser ?? fallbackSignedInUser {
             Section {
                 HStack(spacing: 12) {
-                    Image("BrainMark")
-                        .resizable()
-                        .interpolation(.high)
-                        .scaledToFit()
-                        .frame(width: 30, height: 30)
-                        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .strokeBorder(Color.primary.opacity(0.14), lineWidth: 1)
-                        }
-                        .accessibilityHidden(true)
+                    BrainMark(side: 30)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("GitHub Account")
                             .font(.subheadline.weight(.semibold))
@@ -849,27 +809,39 @@ struct ChooseNotesView: View {
             Button {
                 app.openGitHubAppInstall()
             } label: {
-                Label("Manage repositories on GitHub", systemImage: "slider.horizontal.3")
+                Label {
+                    Text("Manage repositories on GitHub")
+                } icon: {
+                    InkwellGlyph(.external, side: 18, ink: .primary)
+                }
             }
             .accessibilityIdentifier("onboarding.installApp")
 
             Button {
                 app.openCreateBrain()
             } label: {
-                Label("Create a new private brain", systemImage: "plus.circle")
+                Label {
+                    Text("Create a new private brain")
+                } icon: {
+                    InkwellGlyph(.plus, side: 18, ink: .primary)
+                }
             }
             .accessibilityIdentifier("onboarding.createBrain")
 
             if app.awaitingInstallAfterCreate {
-                Label("Made your new notes? Tap Manage repositories on GitHub and pick them.", systemImage: "checkmark.circle")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("onboarding.createHint")
+                Label {
+                    Text("Made your new notes? Tap Manage repositories on GitHub and pick them.")
+                } icon: {
+                    InkwellGlyph(.check, side: 15, ink: .secondary)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("onboarding.createHint")
             }
 
             if app.isPollingInstallations || app.isSelectingRepository {
                 HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
+                    BrainMark(side: 16, animated: true, ink: .secondary, cycle: 9)
                     Text(app.isSelectingRepository ? LocalizedStringKey("Connecting notes…") : LocalizedStringKey("Waiting for GitHub…"))
                         .foregroundStyle(.secondary)
                 }
@@ -882,7 +854,7 @@ struct ChooseNotesView: View {
 
     private func pickerFooter(for result: DiscoveryResult) -> String {
         if result.privateRepositories.isEmpty {
-            return String(localized: "None of your selected repositories on GitHub are private. Brain Notes only opens private ones.")
+            return String(localized: "None of your selected repositories on GitHub are private. Inkwell only opens private ones.")
         }
         if result.hasAllRepositoriesGrant {
             return String(localized: "GitHub granted access to all repositories. Pick the private notes for this device, or limit access on GitHub to only select repositories.")
@@ -941,7 +913,7 @@ private struct ChooseNotesRepoButton: View {
 private struct ChooseNotesActionRow: View {
     @Environment(\.colorScheme) private var scheme
     let title: LocalizedStringKey
-    let systemImage: String
+    let glyph: InkwellGlyphKind
     let trailingSymbol: String
     let action: () -> Void
     @State private var hovered = false
@@ -949,11 +921,8 @@ private struct ChooseNotesActionRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color("AccentColor"))
+                InkwellGlyph(glyph, side: 18, ink: .primary)
                     .frame(width: 22)
-                    .accessibilityHidden(true)
                 Text(title)
                     .font(.body)
                     .foregroundStyle(.primary)
@@ -990,9 +959,7 @@ private struct ChooseNotesRepoRow: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(badgeBackground)
                         .frame(width: 32, height: 32)
-                    Image(systemName: repo.isPrivate ? "lock.fill" : "globe")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(badgeForeground)
+                    InkwellGlyph(repo.isPrivate ? .lock : .globe, side: 18, ink: badgeForeground)
                 }
                 .accessibilityHidden(true)
 
@@ -1011,16 +978,13 @@ private struct ChooseNotesRepoRow: View {
                 Spacer(minLength: 8)
 
                 if isSelecting {
-                    ProgressView()
-                        .controlSize(.small)
+                    BrainMark(side: 18, animated: true, ink: .secondary, cycle: 9)
                 } else if isCurrent {
                     HStack(spacing: 6) {
                         Text("Current")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
-                        Image(systemName: "checkmark")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color("AccentColor"))
+                        InkwellGlyph(.check, side: 13, ink: .primary)
                     }
                 } else if repo.isPrivate {
                     Image(systemName: "chevron.forward")
@@ -1046,14 +1010,14 @@ private struct ChooseNotesRepoRow: View {
 
     private var badgeBackground: Color {
         guard repo.isPrivate else { return Color.secondary.opacity(0.14) }
-        if isCurrent { return Color("AccentColor") }
-        return Color("AccentColor").opacity(scheme == .dark ? 0.2 : 0.14)
+        if isCurrent { return Color.primary }
+        return Color.primary.opacity(scheme == .dark ? 0.14 : 0.08)
     }
 
     private var badgeForeground: Color {
         guard repo.isPrivate else { return .secondary }
         if isCurrent { return scheme == .dark ? .black : .white }
-        return Color("AccentColor")
+        return .primary
     }
 }
 

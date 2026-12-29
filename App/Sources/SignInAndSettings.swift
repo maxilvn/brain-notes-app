@@ -480,13 +480,10 @@ struct SignInView: View {
     private var start: some View {
         VStack(spacing: 20) {
             Spacer()
-            Image(systemName: "note.text")
-                .font(.system(size: 56))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            Text("Brain Notes")
-                .font(.largeTitle.bold())
-            Text("Your Markdown notes on GitHub, synced privately with this device.")
+            BrainMark(side: 64, animated: true)
+            Text(verbatim: "Inkwell")
+                .font(InkwellTypography.wordmark(size: 38))
+            Text("Private Markdown notes, synced with GitHub.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button("Connect GitHub") {
@@ -514,6 +511,7 @@ struct DeviceCodeView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
     @State private var copied = false
     /// The code grows with the text size; it still shrinks to fit one line.
     @ScaledMetric(relativeTo: .largeTitle) private var codeSize: CGFloat = 44
@@ -583,7 +581,7 @@ struct DeviceCodeView: View {
         return OnboardingPage(id: "onboarding.code") {
             VStack(spacing: 0) {
                 Text("Your code for GitHub")
-                    .font(.title.bold())
+                    .font(InkwellTypography.wordmark(size: 32))
                     .multilineTextAlignment(.center)
                 Text("GitHub asks for this code to make sure it’s you.")
                     .foregroundStyle(.secondary)
@@ -592,13 +590,13 @@ struct DeviceCodeView: View {
                 codeCard(code, isInteractive: canInteractWithCode)
                     .padding(.top, 26)
                 VStack(alignment: .leading, spacing: 14) {
-                    CodeStep(number: 1, text: "Tap the button below. We copy the code and open GitHub.")
-                    CodeStep(number: 2, text: "Paste the code if it isn’t there already, then tap **Authorize**.")
-                    CodeStep(number: 3, text: "Come back here. Brain Notes carries on by itself.")
+                    CodeStep(number: 1, text: "Copy the code and open GitHub.")
+                    CodeStep(number: 2, text: "Paste it if needed, then authorize Inkwell.")
+                    CodeStep(number: 3, text: "Come back here.")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 24)
-                Text("GitHub only grants access to the private notes you choose. Your password never touches Brain Notes, and you can turn off access anytime at github.com/settings/applications.")
+                Text("Only the private notes you choose are shared. No password is stored in Inkwell.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -656,8 +654,7 @@ struct DeviceCodeView: View {
         switch status {
         case .requesting:
             HStack(spacing: 8) {
-                ProgressView()
-                    .controlSize(.small)
+                BrainMark(side: 18, animated: true, ink: .secondary, cycle: 9)
                 Text("Asking GitHub for a code…")
             }
             .font(.subheadline)
@@ -667,8 +664,7 @@ struct DeviceCodeView: View {
         case let .waiting(secondsLeft):
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
+                    BrainMark(side: 18, animated: true, ink: .secondary, cycle: 9)
                     Text("Waiting for you to approve on GitHub")
                     Text(verbatim: "·")
                         .foregroundStyle(.tertiary)
@@ -681,17 +677,20 @@ struct DeviceCodeView: View {
                 .accessibilityLabel("Waiting for you to approve on GitHub. The code runs out in \(Duration.seconds(secondsLeft).formatted(.units(allowed: [.minutes, .seconds], width: .wide))).")
                 .accessibilityIdentifier("signin.waiting")
                 if model.wait == .offline {
-                    Label("Can’t reach GitHub right now. Brain Notes keeps trying.", systemImage: "wifi.slash")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("signin.offline")
+                    Label {
+                        Text("Can’t reach GitHub right now. Inkwell keeps trying.")
+                    } icon: {
+                        InkwellGlyph(.offline, side: 14, ink: .secondary)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("signin.offline")
                 }
             }
         case .checking:
             HStack(spacing: 8) {
-                ProgressView()
-                    .controlSize(.small)
+                BrainMark(side: 18, animated: true, ink: .secondary, cycle: 9)
                 Text("Approved — checking your GitHub account…")
             }
             .font(.subheadline)
@@ -701,8 +700,7 @@ struct DeviceCodeView: View {
         case .github:
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
+                    BrainMark(side: 18, animated: true, ink: .secondary, cycle: 9)
                     Text(githubWaitLabel)
                 }
                 .font(.subheadline)
@@ -729,11 +727,8 @@ struct DeviceCodeView: View {
     private func accountCheckFailed(_ message: String) -> some View {
         OnboardingPage(id: "onboarding.codeEnded") {
             VStack(spacing: 18) {
-                Image(systemName: "wifi.exclamationmark")
-                    .font(.system(size: 52))
-                    .foregroundStyle(.tint)
+                InkwellGlyph(.offline, side: 52, ink: .primary, animated: true)
                     .padding(.top, 56)
-                    .accessibilityHidden(true)
                 Text(message)
                     .font(.title3.weight(.semibold))
                     .multilineTextAlignment(.center)
@@ -751,11 +746,8 @@ struct DeviceCodeView: View {
     private func refused(_ message: String, differentAccount: Bool) -> some View {
         OnboardingPage(id: "onboarding.codeRefused") {
             VStack(spacing: 18) {
-                Image(systemName: "person.crop.circle.badge.exclamationmark")
-                    .font(.system(size: 52))
-                    .foregroundStyle(.tint)
+                InkwellGlyph(.account, side: 52, ink: .primary, animated: true)
                     .padding(.top, 56)
-                    .accessibilityHidden(true)
                 Text(message)
                     .font(.title3.weight(.semibold))
                     .multilineTextAlignment(.center)
@@ -795,22 +787,29 @@ struct DeviceCodeView: View {
                     flashCopied()
                     model.copyCode(app)
                 } label: {
-                    Label(copied ? LocalizedStringKey("Copied") : LocalizedStringKey("Copy code"), systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.subheadline.weight(.semibold))
+                    Label {
+                        Text(copied ? LocalizedStringKey("Copied") : LocalizedStringKey("Copy code"))
+                    } icon: {
+                        InkwellGlyph(copied ? .check : .copy, side: 14, ink: Color("AccentColor"))
+                    }
+                    .font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.borderless)
                 .disabled(!isInteractive)
                 .accessibilityIdentifier("signin.copy")
             } else {
-                ProgressView()
-                    .controlSize(.regular)
+                BrainMark(side: 34, animated: true, ink: .secondary, cycle: 9)
                     .frame(height: codeSize + 24)
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 22)
         .padding(.horizontal, 12)
-        .background(.fill.tertiary, in: .rect(cornerRadius: 22, style: .continuous))
+        .background(Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.035), in: .rect(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.1), lineWidth: 1)
+        }
     }
 
     /// The code with its hyphen dimmed, as one text, so that no layout can reorder the two halves.
@@ -824,11 +823,8 @@ struct DeviceCodeView: View {
     private func ended(_ message: String, button: LocalizedStringKey) -> some View {
         OnboardingPage(id: "onboarding.codeEnded") {
             VStack(spacing: 18) {
-                Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 52))
-                    .foregroundStyle(.tint)
+                InkwellGlyph(.clock, side: 52, ink: .primary, animated: true)
                     .padding(.top, 56)
-                    .accessibilityHidden(true)
                 Text(message)
                     .font(.title3.weight(.semibold))
                     .multilineTextAlignment(.center)

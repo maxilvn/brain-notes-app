@@ -1517,6 +1517,22 @@
         }
       }
     },
+    "Can’t reach GitHub right now. Inkwell keeps trying.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t reach GitHub right now. Inkwell keeps trying."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא ניתן להתחבר ל-GitHub כרגע. Inkwell ממשיך לנסות."
+          }
+        }
+      }
+    },
     "Can’t reach these notes": {
       "localizations": {
         "en": {
@@ -2041,6 +2057,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "אפשרויות עמודה"
+          }
+        }
+      }
+    },
+    "Come back here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come back here."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "חזרו לכאן."
           }
         }
       }
@@ -4025,6 +4057,22 @@
         }
       }
     },
+    "Only the private notes you choose are shared. No password is stored in Inkwell.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the private notes you choose are shared. No password is stored in Inkwell."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק הפתקים הפרטיים שתבחרו ישותפו. שום סיסמה אינה נשמרת ב-Inkwell."
+          }
+        }
+      }
+    },
     "GitHub returned too many repositories to list them all. On GitHub, configure Brain Notes with Only select repositories and choose your notes repository.": {
       "localizations": {
         "en": {
@@ -4037,6 +4085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "‏GitHub החזיר יותר מדי מאגרים להצגה בבת אחת. יש להגדיר את Brain Notes ב-GitHub לאפשרות ״Only select repositories״ ולבחור את מאגר הפתקים שלך."
+          }
+        }
+      }
+    },
+    "GitHub returned too many repositories to list them all. On GitHub, configure Inkwell with Only select repositories and choose your notes repository.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub returned too many repositories to list them all. On GitHub, configure Inkwell with Only select repositories and choose your notes repository."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‏GitHub החזיר יותר מדי מאגרים להצגה בבת אחת. יש להגדיר את Inkwell ב-GitHub לאפשרות ״Only select repositories״ ולבחור את מאגר הפתקים שלך."
           }
         }
       }
@@ -5383,6 +5447,22 @@
         }
       }
     },
+    "None of your selected repositories on GitHub are private. Inkwell only opens private ones.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of your selected repositories on GitHub are private. Inkwell only opens private ones."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אף אחד מהמאגרים שבחרת ב-GitHub אינו פרטי. Inkwell פותח מאגרים פרטיים בלבד."
+          }
+        }
+      }
+    },
     "Not deleted: this note changed on GitHub.": {
       "localizations": {
         "en": {
@@ -5603,6 +5683,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "הפתקים עוברים ישירות מהמכשיר הזה אל GitHub. אין שרת של Brain Notes."
+          }
+        }
+      }
+    },
+    "No Inkwell server. Your sign-in stays on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Inkwell server. Your sign-in stays on this device."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין שרת של Inkwell. ההתחברות נשארת במכשיר הזה."
           }
         }
       }
@@ -6087,6 +6183,22 @@
         }
       }
     },
+    "Paste it if needed, then authorize Inkwell.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste it if needed, then authorize Inkwell."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש להדביק אותו במידת הצורך ואז לאשר את Inkwell."
+          }
+        }
+      }
+    },
     "Paste into Claude, ChatGPT, Cursor, Devin, or any agent with GitHub access": {
       "localizations": {
         "en": {
@@ -6295,6 +6407,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "קובצי Markdown פשוטים, מסונכרנים עם הפתקים שלך ב-GitHub"
+          }
+        }
+      }
+    },
+    "Private Markdown notes, synced with GitHub.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Markdown notes, synced with GitHub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פתקי Markdown פרטיים, מסונכרנים עם GitHub."
           }
         }
       }
@@ -7987,6 +8115,22 @@
         }
       }
     },
+    "Copy the code and open GitHub.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the code and open GitHub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "יש להעתיק את הקוד ולפתוח את GitHub."
+          }
+        }
+      }
+    },
     "Text Size": {
       "localizations": {
         "en": {
@@ -8399,6 +8543,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "מאגר הפתקים הזה הוא ציבורי, ולכן כל אחד באינטרנט יכול לקרוא אותו. Brain Notes פותח מאגרים פרטיים בלבד. יש להפוך אותו לפרטי ב-GitHub ולנסות שוב."
+          }
+        }
+      }
+    },
+    "This notes repository is public, so anyone on the internet can read it. Inkwell only opens private ones. Make it private on GitHub, then try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This notes repository is public, so anyone on the internet can read it. Inkwell only opens private ones. Make it private on GitHub, then try again."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מאגר הפתקים הזה הוא ציבורי, ולכן כל אחד באינטרנט יכול לקרוא אותו. Inkwell פותח מאגרים פרטיים בלבד. יש להפוך אותו לפרטי ב-GitHub ולנסות שוב."
           }
         }
       }
