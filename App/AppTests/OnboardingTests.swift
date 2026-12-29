@@ -863,7 +863,8 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(env.defaults.bool(forKey: AppModel.installedKey))
     }
 
-    func testTheAccentIsTheSlateBlueTokenInBothModes() throws {
+    /// The accent is the ink token: near-black on light paper, paper-white in the dark.
+    func testTheAccentIsTheInkTokenInBothModes() throws {
         func components(_ appearance: NSAppearance.Name) throws -> [Int] {
             let color = try XCTUnwrap(NSColor(named: "AccentColor"))
             var out: [Int] = []
@@ -874,8 +875,8 @@ final class OnboardingTests: XCTestCase {
             }
             return out
         }
-        XCTAssertEqual(try components(.aqua), [0x4A, 0x6F, 0xA5])
-        XCTAssertEqual(try components(.darkAqua), [0x7A, 0x9C, 0xD3])
+        XCTAssertEqual(try components(.aqua), [0x18, 0x17, 0x15])
+        XCTAssertEqual(try components(.darkAqua), [0xF5, 0xF2, 0xE9])
     }
 
     // MARK: multi-user repository discovery, switching, and privacy guard
