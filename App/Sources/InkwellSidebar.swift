@@ -314,13 +314,4 @@ private struct InkwellSidebarView: View {
             : Color.primary.opacity(0.08)
     }
 }
-
-private enum InkwellTypography {
-    static func wordmark(size: CGFloat) -> Font {
-        if UIFont(name: "LibreCaslonText-Regular", size: size) != nil {
-            return .custom("LibreCaslonText-Regular", size: size)
-        }
-        return .system(size: size, design: .serif)
-    }
-}
 #endif

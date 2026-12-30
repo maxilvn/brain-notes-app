@@ -863,7 +863,8 @@ final class OnboardingTests: XCTestCase {
         XCTAssertFalse(env.defaults.bool(forKey: AppModel.installedKey))
     }
 
-    func testTheAccentIsTheSlateBlueTokenInBothModes() throws {
+    /// The accent is the ink token: near-black on light paper, paper-white in the dark.
+    func testTheAccentIsTheInkTokenInBothModes() throws {
         func components(_ appearance: NSAppearance.Name) throws -> [Int] {
             let color = try XCTUnwrap(NSColor(named: "AccentColor"))
             var out: [Int] = []
@@ -874,8 +875,8 @@ final class OnboardingTests: XCTestCase {
             }
             return out
         }
-        XCTAssertEqual(try components(.aqua), [0x4A, 0x6F, 0xA5])
-        XCTAssertEqual(try components(.darkAqua), [0x7A, 0x9C, 0xD3])
+        XCTAssertEqual(try components(.aqua), [0x18, 0x17, 0x15])
+        XCTAssertEqual(try components(.darkAqua), [0xF5, 0xF2, 0xE9])
     }
 
     // MARK: multi-user repository discovery, switching, and privacy guard
@@ -920,7 +921,7 @@ final class OnboardingTests: XCTestCase {
 
         await app.selectRepository(try XCTUnwrap(list.publicRepositories.first))
         XCTAssertEqual(app.phase, .needsRepoSelection)
-        XCTAssertEqual(app.discoveryState, .failed(RepoTarget.publicRepoMessage))
+        XCTAssertEqual(app.discoveryState, .failed(RepoTarget.localizedPublicRepoMessage))
 
         await app.selectRepository(try XCTUnwrap(list.privateRepositories.last))
         XCTAssertEqual(app.phase, .ready)
@@ -1022,7 +1023,7 @@ final class OnboardingTests: XCTestCase {
         ])
         let publicApp = try await launch()
         await waitUntil("public repo refused at launch") { publicApp.repoIssue == .publicRepo(slug: "alice/private-notes") }
-        XCTAssertEqual(publicApp.repoIssue?.message, RepoTarget.publicRepoMessage)
+        XCTAssertEqual(publicApp.repoIssue?.message, RepoTarget.localizedPublicRepoMessage)
     }
 
     // MARK: security pass 3 (BN-01..BN-12 app rules)
@@ -1465,7 +1466,7 @@ final class OnboardingTests: XCTestCase {
         await waitUntil("truncated repo issue shown instead of notListed") {
             launchApp.repoIssue == .truncated(slug: "alice/private-notes")
         }
-        XCTAssertEqual(launchApp.repoIssue?.message, DiscoveryResult.truncatedMessage)
+        XCTAssertEqual(launchApp.repoIssue?.message, DiscoveryResult.localizedTruncatedMessage)
         XCTAssertEqual(launchApp.repoIssue?.allowsRetry, true)
     }
 
