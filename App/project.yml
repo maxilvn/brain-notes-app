@@ -43,6 +43,7 @@ targets:
         BNGitHubAppSlug: "$(BN_GITHUB_APP_SLUG)"
         UIAppFonts:
           - LibreCaslonText-Regular.ttf
+        ATSApplicationFontsPath: "."
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor
             CFBundleURLName: com.itamargendelman.brainnotes.setup
@@ -65,7 +66,7 @@ targets:
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Info.plist
-        INFOPLIST_KEY_CFBundleDisplayName: Brain Notes
+        INFOPLIST_KEY_CFBundleDisplayName: Inkwell
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

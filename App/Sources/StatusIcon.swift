@@ -130,6 +130,28 @@ struct StatusBadge: Equatable {
     }
 }
 
+/// View-independent state for the home screen's short “synced” confirmation. The confirmation appears only
+/// after this view has seen pending local edits later reach an idle, fully pushed state; a clean launch does not
+/// manufacture a permanent checkmark.
+struct SyncedConfirmationState: Equatable {
+    private(set) var sawUnsyncedChanges = false
+    private(set) var isVisible = false
+
+    mutating func update(with snapshot: SyncSnapshot) {
+        if snapshot.unsynced > 0 {
+            sawUnsyncedChanges = true
+            isVisible = false
+        } else if sawUnsyncedChanges, snapshot.state == .idle {
+            sawUnsyncedChanges = false
+            isVisible = true
+        }
+    }
+
+    mutating func expire() {
+        isVisible = false
+    }
+}
+
 /// What can be done about a status, offered in its detail.
 struct StatusAction {
     let title: String

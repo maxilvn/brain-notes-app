@@ -151,24 +151,6 @@ final class ScreenWalkTests: XCTestCase {
         XCTAssertEqual(session.store.journal.attention(forPath: "projects/brain-notes-app.md").count, 1)
     }
 
-    func testGraphScreenMac() async throws {
-        try await start()
-        show(RootView())
-        await press("home.graph")
-        await waitToSee("graph.fit")
-        await waitToSee("graph.node.projects/brain-notes-app.md")
-        await picture("mac-graph")
-    }
-
-    func testGraphScreenPhoneLayoutDark() async throws {
-        try await start(stack: true, dark: true)
-        show(RootView())
-        router.showTopLevel(.graph)
-        await waitToSee("graph.fit")
-        await waitToSee("graph.node.projects/brain-notes-app.md")
-        await picture("phone-graph-dark")
-    }
-
     func testHebrewNote() async throws {
         try await start()
         show(RootView())
@@ -878,6 +860,33 @@ final class ScreenWalkTests: XCTestCase {
             XCTAssertFalse(badge.detail.isEmpty, title)
             XCTAssertNotNil(NSImage(systemSymbolName: badge.symbol, accessibilityDescription: nil), badge.symbol)
         }
+    }
+
+    func testSyncedConfirmationAppearsOnlyAfterPendingEditsReachIdle() {
+        var snapshot = SyncSnapshot()
+        var confirmation = SyncedConfirmationState()
+
+        confirmation.update(with: snapshot)
+        XCTAssertFalse(confirmation.isVisible, "a clean launch has nothing to confirm")
+
+        snapshot.unsynced = 2
+        confirmation.update(with: snapshot)
+        XCTAssertFalse(confirmation.isVisible)
+
+        snapshot.state = .pushing
+        confirmation.update(with: snapshot)
+        XCTAssertFalse(confirmation.isVisible)
+
+        snapshot.unsynced = 0
+        snapshot.state = .idle
+        confirmation.update(with: snapshot)
+        XCTAssertTrue(confirmation.isVisible)
+
+        confirmation.expire()
+        XCTAssertFalse(confirmation.isVisible)
+
+        confirmation.update(with: snapshot)
+        XCTAssertFalse(confirmation.isVisible, "staying clean does not bring the checkmark back")
     }
 
     func testEverySyncStateHasAnIconWordsAndADetail() {

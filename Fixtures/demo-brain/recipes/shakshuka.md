@@ -4,5 +4,3 @@
 - 4 eggs, parsley, feta
 
 Soften onion and pepper, add spices and tomatoes, simmer 10 min. Make wells, crack eggs, cover 6–7 min.
-
-Rotates with [[lentil-soup]] and [[overnight-oats]] on quiet weeks.

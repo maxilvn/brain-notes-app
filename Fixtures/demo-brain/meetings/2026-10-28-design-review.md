@@ -7,5 +7,3 @@
 - Decided: no yellow anywhere; accent is slate blue
 
 **Next:** Noa sends dark-mode tokens by Friday.
-
-Follow-up notes live in [[brain-notes-app]]; people: [[noa-ben-ami]] and [[amir-katz]].

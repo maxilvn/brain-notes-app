@@ -29,7 +29,6 @@
 		2E088A91A702390FDF8986A4 /* EditorSpike.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FD230108DC042DC8CD0AA49 /* EditorSpike.swift */; };
 		2FCFCD12F7C71BCF01464099 /* BlackHoleDelete.swift in Sources */ = {isa = PBXBuildFile; fileRef = D09DEEE4052D895032F9C411 /* BlackHoleDelete.swift */; };
 		361C1454218CA1C26AEFB3B5 /* FoldersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59CE46BE9E005805AB2A7EF /* FoldersView.swift */; };
-		6F4A4F7D3B2044E8A7D2A901 /* GraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F4A4F7D3B2044E8A7D2A902 /* GraphView.swift */; };
 		398D17726CCEC73D7BD0F36F /* PeekPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E682649B64F1999E094ECEB /* PeekPreviews.swift */; };
 		39F44EF2C042B9EA25F4F4B3 /* DeepLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A49A1769B32403EDBEAFCA /* DeepLinkTests.swift */; };
 		3C6008620CABCCB68807AB36 /* V16FeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9680E23A26A2F0B302FC2399 /* V16FeaturesTests.swift */; };
@@ -46,6 +45,8 @@
 		76FE711BC78F3ECA53FB1771 /* BrainNotesTableUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FF90EADA7427F0FBAD064E /* BrainNotesTableUITests.swift */; };
 		7885D1DD3F9C7672B9EA0C46 /* TableGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDF34C314375BCC9F7B7FE64 /* TableGrid.swift */; };
 		8AAE8C0210BC38AD91074278 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 2092565B0B80B4740FF86047 /* Localizable.xcstrings */; };
+		25D23F51E23D88053ADC516F /* LibreCaslonText-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A7DE3EFFD64A0AC146F93D07 /* LibreCaslonText-Regular.ttf */; };
+		83AA605A56D824A6E6E5C72B /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = C4683560F069927D9DF5CA09 /* OFL.txt */; };
 		8F5E848FE25CB037AB49A288 /* BrainNotesUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD0136F5CA3A62D8BA49772 /* BrainNotesUITests.swift */; };
 		8F8E63F7B32DD3155326099C /* OnboardingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9943864196A3EDB1ED6490F8 /* OnboardingFlow.swift */; };
 		903A3EF2F5B64E9E8BBA1510 /* TableGridUIKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63626FF591ABF0ABA3FE2F5D /* TableGridUIKit.swift */; };
@@ -70,9 +71,6 @@
 		FD683B8E9261B3550DB68074 /* BrainNotesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 897A48485FA96518CFF9BABB /* BrainNotesApp.swift */; };
 		FEFFB8E9FA4E527901BB374B /* NoteScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773ABD77B43F35BEB7874BBF /* NoteScreen.swift */; };
 		FF6952ED97C661198CBC7518 /* SpotlightIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D46B8A67655AE8EDE3BE44A /* SpotlightIndex.swift */; };
-		5EE17480EA7B6BCC4BC4E062 /* InkwellSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0209F1E52B32DAEA53A5500F /* InkwellSidebar.swift */; };
-		25D23F51E23D88053ADC516F /* LibreCaslonText-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A7DE3EFFD64A0AC146F93D07 /* LibreCaslonText-Regular.ttf */; };
-		83AA605A56D824A6E6E5C72B /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = C4683560F069927D9DF5CA09 /* OFL.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -142,7 +140,6 @@
 		9943864196A3EDB1ED6490F8 /* OnboardingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlow.swift; sourceTree = "<group>"; };
 		9E682649B64F1999E094ECEB /* PeekPreviews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeekPreviews.swift; sourceTree = "<group>"; };
 		A59CE46BE9E005805AB2A7EF /* FoldersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoldersView.swift; sourceTree = "<group>"; };
-		6F4A4F7D3B2044E8A7D2A902 /* GraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphView.swift; sourceTree = "<group>"; };
 		ACB45D0A812B3FEEFC14E0E5 /* MarkdownViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownViews.swift; sourceTree = "<group>"; };
 		AFB55B7E5E64A263A7009BA3 /* TableGridTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableGridTests.swift; sourceTree = "<group>"; };
 		B0B766096A0912D8E2EAE1D0 /* BrainChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrainChrome.swift; sourceTree = "<group>"; };
@@ -160,8 +157,7 @@
 		F33ADAAB9CC93F90BC5A0AF8 /* BlackHoleTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlackHoleTimeline.swift; sourceTree = "<group>"; };
 		F71426F1D265FD4EAF56A4FD /* BrainNotesAppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BrainNotesAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FDF34C314375BCC9F7B7FE64 /* TableGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableGrid.swift; sourceTree = "<group>"; };
-		0209F1E52B32DAEA53A5500F /* InkwellSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InkwellSidebar.swift; sourceTree = "<group>"; };
-		A7DE3EFFD64A0AC146F93D07 /* LibreCaslonText-Regular.ttf */ = {isa = PBXFileReference; path = "LibreCaslonText-Regular.ttf"; sourceTree = "<group>"; };
+		A7DE3EFFD64A0AC146F93D07 /* LibreCaslonText-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "LibreCaslonText-Regular.ttf"; sourceTree = "<group>"; };
 		C4683560F069927D9DF5CA09 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -225,6 +221,15 @@
 				E4F9508932E126B31F968BCA /* demo-brain */,
 			);
 			path = Fixtures;
+			sourceTree = "<group>";
+		};
+		B2F5C53D0D64E2A89DBE1959 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				A7DE3EFFD64A0AC146F93D07 /* LibreCaslonText-Regular.ttf */,
+				C4683560F069927D9DF5CA09 /* OFL.txt */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 		A6981051D47A2C418F3D9580 = {
@@ -297,9 +302,7 @@
 				6FD230108DC042DC8CD0AA49 /* EditorSpike.swift */,
 				25B1BB4B21AD253958750E25 /* EditorToolbar.swift */,
 				A59CE46BE9E005805AB2A7EF /* FoldersView.swift */,
-				6F4A4F7D3B2044E8A7D2A902 /* GraphView.swift */,
 				7F93E7E07C70676E11505B97 /* InAppWebSession.swift */,
-				0209F1E52B32DAEA53A5500F /* InkwellSidebar.swift */,
 				92A5531DFFAD17E4C41B14AF /* LivePreview.swift */,
 				262FF8A379E286AB943FEF3B /* Localization.swift */,
 				ACB45D0A812B3FEEFC14E0E5 /* MarkdownViews.swift */,
@@ -331,15 +334,6 @@
 			);
 			name = "brain-notes-app";
 			path = ..;
-			sourceTree = "<group>";
-		};
-		B2F5C53D0D64E2A89DBE1959 /* Fonts */ = {
-			isa = PBXGroup;
-			children = (
-				A7DE3EFFD64A0AC146F93D07 /* LibreCaslonText-Regular.ttf */,
-				C4683560F069927D9DF5CA09 /* OFL.txt */,
-			);
-			path = Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -544,9 +538,7 @@
 				2E088A91A702390FDF8986A4 /* EditorSpike.swift in Sources */,
 				EC2889B8C8B576139C35F24B /* EditorToolbar.swift in Sources */,
 				361C1454218CA1C26AEFB3B5 /* FoldersView.swift in Sources */,
-				6F4A4F7D3B2044E8A7D2A901 /* GraphView.swift in Sources */,
 				681D342D3AC8F9D80E4F1BF4 /* InAppWebSession.swift in Sources */,
-				5EE17480EA7B6BCC4BC4E062 /* InkwellSidebar.swift in Sources */,
 				AACA5284DD1CE83E3A379590 /* LivePreview.swift in Sources */,
 				0531A6CC7CCED60FCC332C9C /* Localization.swift in Sources */,
 				127DFCB972A28B3BAF9B17E7 /* MarkdownViews.swift in Sources */,
@@ -607,7 +599,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Brain Notes";
+				INFOPLIST_KEY_CFBundleDisplayName = Inkwell;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -813,7 +805,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Brain Notes";
+				INFOPLIST_KEY_CFBundleDisplayName = Inkwell;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
